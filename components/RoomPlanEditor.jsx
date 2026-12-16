@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { calculatePlan, DEFAULT_FORM, formatArea, formatLocation, formatNumber, minimumTilesByArea } from "../lib/planner.js";
 import { buildPrintableCutListHtml, cutListToCsv } from "../lib/cut-list-export.js";
-import { roomGeometryBounds, resizeRoomGeometry, validateRoomGeometry } from "../lib/geometry/room.js";
+import { roomGeometryBounds, validateRoomGeometry } from "../lib/geometry/room.js";
 import { saveRoomPlanAction } from "../app/actions/rooms.js";
 import RoomGeometryEditor from "./RoomGeometryEditor.jsx";
 
@@ -145,13 +145,9 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
         }
         return next;
       }
-      if (current.roomGeometry && ["roomWidth", "roomLength"].includes(name)) {
-        const width = Number(name === "roomWidth" ? value : current.roomWidth);
-        const length = Number(name === "roomLength" ? value : current.roomLength);
-        if (Number.isFinite(width) && Number.isFinite(length) && width >= 300 && length >= 300) {
-          try { next.roomGeometry = resizeRoomGeometry(current.roomGeometry, width, length); } catch { /* Keep the last valid outline while the user edits a dimension. */ }
-        }
-      }
+      // In geometry mode the outline is the source of truth; width and length are
+      // derived from its bounds and never rescale measured obstacles.
+      if (current.roomGeometry && ["roomWidth", "roomLength"].includes(name)) return current;
       return next;
     });
     setSelectedPiece(null);
@@ -230,11 +226,12 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
               <label className="input-label" htmlFor="plan-id">Room plan ID <span>24 CHARACTERS MAX</span></label>
             <input id="plan-id" className="text-control" value={form.planId} maxLength={24} onChange={(event) => updateField("planId", event.target.value)} placeholder="UAE-01" />
 
-            <div className="control-section-heading"><span>Room dimensions</span><span>MM</span></div>
+            <div className="control-section-heading"><span>Room dimensions</span><span>{form.roomGeometry ? "SET BY ROOM GEOMETRY" : "MM"}</span></div>
             <div className="input-row">
-              <label className="input-unit"><span>Width</span><div><input type="number" min="300" max="50000" step="0.01" value={form.roomWidth} onChange={(event) => updateField("roomWidth", event.target.value)} /><b>mm</b></div></label>
-              <label className="input-unit"><span>Length</span><div><input type="number" min="300" max="50000" step="0.01" value={form.roomLength} onChange={(event) => updateField("roomLength", event.target.value)} /><b>mm</b></div></label>
+              <label className="input-unit"><span>Width</span><div><input type="number" min="300" max="50000" step="0.01" readOnly={Boolean(form.roomGeometry)} value={form.roomWidth} onChange={(event) => updateField("roomWidth", event.target.value)} /><b>mm</b></div></label>
+              <label className="input-unit"><span>Length</span><div><input type="number" min="300" max="50000" step="0.01" readOnly={Boolean(form.roomGeometry)} value={form.roomLength} onChange={(event) => updateField("roomLength", event.target.value)} /><b>mm</b></div></label>
             </div>
+            {form.roomGeometry && <p className="microcopy">Width and length come from the room outline. Edit the outline, obstacles, and openings under Room geometry so columns and openings keep their measured sizes.</p>}
 
             <RoomGeometryEditor
               geometry={form.roomGeometry}

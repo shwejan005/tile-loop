@@ -34,11 +34,11 @@ export default function RoomPlan2D({ plan, selectedPieceNumber, onPieceSelect })
           return <g key={label}>
             <path
               d={path}
-              className={`plan-2d-piece ${piece.full ? "is-full" : "is-cut"} ${selected ? "is-selected" : ""}`}
+              className={`plan-2d-piece ${piece.full ? "is-full" : "is-cut"} ${piece.belowMinimumCut ? "is-narrow-cut" : ""} ${selected ? "is-selected" : ""}`}
               fillRule="evenodd"
               tabIndex="0"
               role="button"
-              aria-label={`${label}, ${piece.full ? "full tile" : "cut piece"}, ${piece.w} by ${piece.h} millimeters`}
+              aria-label={`${label}, ${piece.full ? "full tile" : piece.belowMinimumCut ? "narrow cut piece, check feasibility" : "cut piece"}, ${piece.w} by ${piece.h} millimeters`}
               onClick={() => onPieceSelect?.(piece)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
