@@ -48,16 +48,27 @@ test("cut-list export rejects invalid plans", () => {
   assert.throws(() => cutListToCsv({ error: "invalid" }), /calculated tile plan/);
 });
 
-test("printable cut schedule includes plan metadata, numbered drawing, and positioned pieces", () => {
+test("printable installation plan has quantities, key plan, cut sheets and one row per piece", () => {
   const plan = calculatePlan({ ...DEFAULT_FORM, planId: "PRINT-01", roomWidth: 1600, roomLength: 1300, reserve: 5 });
   const html = buildPrintableCutListHtml(plan);
+  const cutStockTiles = new Set(plan.pieces.filter((piece) => !piece.full).map((piece) => piece.stockTile));
 
-  assert.match(html, /<title>TileLoop cut list · PRINT-01<\/title>/);
-  assert.match(html, /1600 × 1300 mm/);
+  assert.match(html, /<title>Installation plan · PRINT-01<\/title>/);
+  assert.match(html, /1600 mm × 1300 mm/);
+  assert.match(html, /Suggested order/);
   assert.match(html, /class="plan"[^>]*aria-label="Numbered tile layout"/);
+  assert.equal((html.match(/<article class="sheet">/g) || []).length, cutStockTiles.size);
   assert.match(html, /<th>Source tile<\/th>/);
-  assert.match(html, /Prior-job offcut reuse not modeled/);
+  assert.match(html, /does not track offcuts from earlier jobs/);
   assert.equal((html.match(/<tr>/g) || []).length, plan.pieces.length + 1);
+  assert.doesNotMatch(html, /window\.print\(\),\s*\d+|addEventListener\('load'/, "the page must not open the print dialog by itself");
+});
+
+test("printable installation plan shows room and tile sizes in the chosen unit", () => {
+  const plan = calculatePlan({ ...DEFAULT_FORM, roomWidth: 4870, roomLength: 3620 });
+  const html = buildPrintableCutListHtml(plan, { unit: "m" });
+  assert.match(html, /4\.87 m × 3\.62 m/);
+  assert.match(html, /0\.6 m × 0\.6 m/);
 });
 
 test("printable cut schedule escapes user-controlled plan labels", () => {
