@@ -27,16 +27,17 @@ test("the published default plan is deterministic and keeps its estimate transpa
   assert.deepEqual(calculatePlan(DEFAULT_FORM), plan);
 });
 
-test("area-only comparison minimum uses floor area, not grout-excluded tile surface area", () => {
+test("area-only comparison minimum counts each tile's share of grout, so it never exceeds a real plan", () => {
   const plan = calculatePlan({ ...DEFAULT_FORM, grout: 30 });
-  const gridAreaMinimum = Math.ceil(
-    plan.columns.reduce((sum, width) => sum + width, 0)
-      * plan.rows.reduce((sum, length) => sum + length, 0)
-      / (plan.tileWidth * plan.tileLength),
-  );
-  assert.equal(minimumTilesByArea(plan), 49);
-  assert.ok(gridAreaMinimum < minimumTilesByArea(plan));
+  const footprint = (plan.tileWidth + 30) * (plan.tileLength + 30);
+  assert.equal(minimumTilesByArea(plan), Math.ceil(plan.roomAreaMm2 / footprint));
+  assert.ok(minimumTilesByArea(plan) <= plan.stockTiles);
   assert.equal(minimumTilesByArea({ error: "invalid" }), null);
+
+  // Small tiles with grout: the plan itself must not fall below the minimum used to reject installer estimates.
+  const mosaic = calculatePlan({ ...DEFAULT_FORM, tileWidth: 100, tileLength: 100, grout: 3, kerf: 0, roomWidth: 3000, roomLength: 2500, layoutStart: "top-left" });
+  assert.equal(mosaic.error, undefined);
+  assert.ok(minimumTilesByArea(mosaic) <= mosaic.stockTiles, `${minimumTilesByArea(mosaic)} <= ${mosaic.stockTiles}`);
 });
 
 test("invalid dimensions, labels, and tile orientations are rejected", () => {
@@ -157,7 +158,7 @@ test("carton rounding is opt-in and remains separate from the tile estimate", ()
   assert.match(validateForm({ ...DEFAULT_FORM, tilesPerCarton: 0 }), /Tiles per carton/);
 });
 
-test("saw kerf is reserved in stock nesting and impossible cuts are rejected", () => {
+test("saw kerf is reserved in stock nesting and near-full cuts are planned as trims", () => {
   const form = {
     ...DEFAULT_FORM,
     roomWidth: 900,
@@ -172,7 +173,10 @@ test("saw kerf is reserved in stock nesting and impossible cuts are rejected", (
   const withKerf = calculatePlan({ ...form, kerf: 3 });
   assert.equal(withoutKerf.stockTiles, 20);
   assert.equal(withKerf.stockTiles, 25);
-  assert.match(calculatePlan({ ...form, roomWidth: 599, tileWidth: 600, kerf: 3 }).error, /insufficient stock/);
+  const trim = calculatePlan({ ...form, roomWidth: 599, tileWidth: 600, kerf: 3 });
+  assert.equal(trim.error, undefined);
+  assert.ok(trim.pieces.every((piece) => piece.stockTile != null));
+  assert.ok(trim.layoutWarnings.some((warning) => /shave or grind/.test(warning)));
 });
 
 test("legacy rotated records recover their original stock dimensions", () => {
