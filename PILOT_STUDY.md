@@ -67,3 +67,5 @@ Record total time, layout-generation time, export time, whether help was needed,
 - `SUPPLIER_VERIFICATION_TEMPLATE.csv` — facts that must be checked before an orderable supplier import.
 
 Keep completed study files in an access-controlled location. Do not commit participant or supplier data to Git.
+
+Before the comparison, run the short workflow interview in [PILOT_INSTALLER_INTERVIEW.md](./PILOT_INSTALLER_INTERVIEW.md) with each installer.
