@@ -45,7 +45,7 @@ export default function FieldPlanner() {
 
   return (
     <main id="main-content" className="field-planner">
-      <div className="planner-breadcrumb"><a href="/">Back to home</a><span>FIELD PLANNER · WORKS OFFLINE</span></div>
+      <div className="planner-breadcrumb"><a href="/">Back to home</a><span>Field planner, works offline</span></div>
       <section className="field-intro">
         <span className="field-kicker">ON SITE, NO SIGNAL NEEDED</span>
         <h1>Device plans</h1>
@@ -56,7 +56,7 @@ export default function FieldPlanner() {
       </section>
       <section aria-label="Plans on this device" className="device-plan-list">
         {plans === null && <p className="microcopy">Loading plans on this device…</p>}
-        {plans?.length === 0 && <p className="microcopy">No plans on this device yet.</p>}
+        {plans?.length === 0 && <p className="microcopy">No plans on this device yet. Choose New device plan to start: you will measure the room, pick the tile, set the layout, then check the order.</p>}
         {plans?.map((plan) => (
           <article key={plan.id} className="device-plan-row">
             <a href={`#plan=${plan.id}`}>

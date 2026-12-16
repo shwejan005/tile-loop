@@ -27,8 +27,18 @@ const canUseLocalSupabase = await localServicesAreReady();
 const localSupabaseSkipReason = "Local Supabase and Mailpit are not reachable. Start and reset the local stack for authenticated E2E coverage.";
 const password = "TileLoopE2E!Secure2026";
 
+// The planner opens a first-run tour; tests start with it already seen.
+async function skipTour(context) {
+  await context.addInitScript(() => window.localStorage.setItem("tileloop.tour.planner.v1", "done"));
+}
+// The planner shows one group of inputs at a time.
+async function goToStep(page, title) {
+  await page.locator(".step-nav button", { hasText: title }).click();
+}
+
 test("the field planner keeps device plans with units, field errors and undo on a phone", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await skipTour(context);
   const page = await context.newPage();
   try {
     await page.goto("/field");
@@ -36,12 +46,16 @@ test("the field planner keeps device plans with units, field errors and undo on 
     await expect(page.getByRole("heading", { name: /Room in 2D/ })).toBeVisible();
     await page.getByRole("group", { name: /Units/ }).getByRole("button", { name: "ft" }).click();
     await page.locator("#roomWidth").fill(`16' 6"`);
+    await goToStep(page, "Tile");
     await page.locator("#kerf").fill("15");
     await expect(page.locator("#kerf-error")).toContainText("between 0 mm and 10 mm");
     await expect(page.locator(".validation-error")).toContainText("Saw kerf");
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.locator("#kerf-error")).toHaveCount(0);
+    await goToStep(page, "Order");
     await expect(page.locator(".device-save-panel [role=status]")).toContainText("Saved automatically");
+    // Autosave waits for typing to pause; reload only once the plan is stored.
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("tileloop:plan:") && localStorage.getItem(key).includes('"roomWidth":5029.2')))).toBe(true);
     await page.reload();
     await expect(page.locator("#roomWidth")).toHaveValue("16.5");
     await page.goto("/field");
@@ -98,6 +112,7 @@ test("public demo lets visitors inspect a polygon plan without signing in", asyn
     }
     await page.getByRole("button", { name: "Use traced outline" }).click();
     await expect(page.locator("#custom-room-boundary")).toHaveValue(/5200/);
+    await goToStep(page, "Layout");
     await page.getByLabel("Installation pattern").selectOption("third-offset");
     await expect(page.locator(".validation-error")).toHaveCount(0);
     await page.getByLabel("Installation pattern").selectOption("herringbone");
@@ -126,6 +141,7 @@ test("public demo lets visitors inspect a polygon plan without signing in", asyn
     await expect(page.locator(".selection-overlay")).toContainText(selectedPiece);
     await page.getByRole("button", { name: "2D", exact: true }).click();
     await expect(page.locator(".selection-overlay")).toContainText(selectedPiece);
+    await goToStep(page, "Order");
     await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
   } finally {
     await page.close();
@@ -298,16 +314,20 @@ test("room plans can select a product from the shared supplier catalog", async (
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
     const projectId = new URL(page.url()).pathname.split("/").at(-1);
     await page.getByRole("link", { name: "Add surface plan" }).click();
+    await goToStep(page, "Tile");
     await page.getByLabel("Search supplier catalog").fill(catalogCode);
     await page.getByRole("option", { name: new RegExp(catalogCode) }).click();
     await expect(page.getByLabel("Tile width in millimeters")).toHaveValue("600");
+    await goToStep(page, "Room");
     await page.locator(".geometry-editor > summary").click();
     await page.getByLabel("Room outline").selectOption("l-shape");
     await page.getByRole("button", { name: "Apply L-shape" }).click();
-    await page.getByLabel("Installation pattern").selectOption("half-offset");
     await page.getByLabel("Feature X position mm").fill("600");
     await page.getByLabel("Feature Y position mm").fill("600");
     await page.getByRole("button", { name: "Add column / obstacle" }).click();
+    await goToStep(page, "Layout");
+    await page.getByLabel("Installation pattern").selectOption("half-offset");
+    await goToStep(page, "Order");
     await page.getByLabel("Tiles per carton").fill("8");
     await page.getByRole("button", { name: "Save surface plan" }).click();
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+\/rooms\/[0-9a-f-]+$/);
@@ -399,6 +419,7 @@ test("a private user creates, versions, exports, and deletes a project", async (
     projectId = new URL(owner.url()).pathname.split("/").at(-1);
 
     await owner.getByRole("link", { name: "Add surface plan" }).click();
+    await goToStep(owner, "Order");
     await owner.getByLabel(/Installer estimate/).fill("72");
     await owner.getByLabel(/Comparison note/).fill("Matched site dimensions and tile stock.");
     await expect(owner.getByLabel(/Installer estimate/)).toHaveValue("72");
@@ -415,7 +436,9 @@ test("a private user creates, versions, exports, and deletes a project", async (
     expect(firstSnapshot.inputs.layout).toMatchObject({ pattern: "straight", alignment: "centered", orientation: "standard" });
     await expect(owner.getByText(/Installer usual/)).toBeVisible();
 
+    await goToStep(owner, "Tile");
     await owner.getByLabel(/Saw kerf/).fill("4");
+    await goToStep(owner, "Order");
     await expect(owner.getByLabel(/Installer estimate/)).toHaveValue("");
     await owner.getByRole("button", { name: "Save new calculation version" }).click();
     await expect(owner.getByText("2 saved versions")).toBeVisible();

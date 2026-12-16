@@ -16,6 +16,16 @@ import { FIELD_LABELS, fieldErrors } from "../lib/form-validation.js";
 import { DEFAULT_LENGTH_UNIT, isLengthUnit } from "../lib/units.js";
 import { clearDraft, draftScope, loadDraft, loadUnitPreference, saveDraft, saveLocalPlan, saveUnitPreference } from "../lib/local-store.js";
 import { installationPackPdf } from "../lib/installation-pack-pdf.js";
+import PlannerTour, { usePlannerTour } from "./PlannerTour.jsx";
+
+// The input panel is split into steps that follow the order an installer works in.
+const PLAN_STEPS = [
+  { id: "room", title: "Room", hint: "Size and shape", heading: "Measure the room", fields: ["planId", "roomWidth", "roomLength"] },
+  { id: "tile", title: "Tile", hint: "Size, grout, kerf", heading: "Choose the tile", fields: ["tileWidth", "tileLength", "grout", "kerf"] },
+  { id: "layout", title: "Layout", hint: "Pattern and start", heading: "Set the layout", fields: [] },
+  { id: "order", title: "Order", hint: "Buffer and save", heading: "Finish the order", fields: ["reserve", "tilesPerCarton"] },
+];
+const stepOfField = (field) => Math.max(0, PLAN_STEPS.findIndex((item) => item.fields.includes(field)));
 
 const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false, loading: () => <div className="scene-loading">Building your room model…</div> });
 const RoomPlan2D = dynamic(() => import("./RoomPlan2D.jsx"), { ssr: false });
@@ -177,6 +187,22 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
   const onPieceSelect = useCallback((piece) => setSelectedPiece(piece), []);
   const errors = useMemo(() => fieldErrors(form, unit), [form, unit]);
   const errorFields = Object.keys(errors);
+  const [step, setStep] = useState(0);
+  const pendingFocus = useRef(null);
+  const tour = usePlannerTour();
+
+  // Jump to the step that holds a field, then focus it once that step renders.
+  function goToField(field) {
+    const target = stepOfField(field);
+    if (target === step) return document.getElementById(field === "planId" ? "plan-id" : field)?.focus();
+    pendingFocus.current = field;
+    setStep(target);
+  }
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    document.getElementById(pendingFocus.current === "planId" ? "plan-id" : pendingFocus.current)?.focus();
+    pendingFocus.current = null;
+  }, [step]);
 
   useEffect(() => {
     const saved = loadUnitPreference();
@@ -334,40 +360,43 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
 
   return (
     <main id="main-content" className="room-planner-page">
-        <div className="planner-breadcrumb">{localMode ? <a href="/field">Back to device plans</a> : <Link href={demoMode ? "/" : `/projects/${projectId}`}>Back to {demoMode ? "home" : "project"}</Link>}<span>{localMode ? "DEVICE PLAN · WORKS OFFLINE" : demoMode ? "INTERACTIVE DEMO" : roomPlanId ? "EDIT SAVED PLAN" : "NEW SURFACE PLAN"}</span></div>
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-chip">INSTALLATION PLAN</span><span>POLYGON ROOMS · MULTIPLE PATTERNS</span></div>
-            <h1>PLAN EACH CUT.<br /><span>RECORD THE ASSUMPTIONS.</span></h1>
-            <p>{localMode ? "This plan is stored only on this device and saves as you type. It works without a connection. Export the PDF to keep a copy." : demoMode ? "Explore room geometry, patterns, cut shapes, offcuts, and carton rounding with sample data. Nothing in this demo is saved." : "Review a kerf-aware stock estimate, compare an installer count, and save the exact inputs and calculation version to this project."}</p>
+        <div className="planner-breadcrumb">{localMode ? <a href="/field">Back to device plans</a> : <Link href={demoMode ? "/" : `/projects/${projectId}`}>Back to {demoMode ? "home" : "project"}</Link>}<span>{localMode ? "Works offline" : demoMode ? "Interactive demo" : roomPlanId ? "Saved plan" : "New plan"}</span></div>
+        <header className="planner-header">
+          <div>
+            <h1>{localMode ? "Device plan" : demoMode ? "Plan a sample room" : roomPlanId ? "Edit room plan" : "New room plan"}</h1>
+            <p>{localMode ? "This plan is stored only on this device and saves as you type. It works without a connection. Export the PDF to keep a copy." : demoMode ? "Explore room geometry, patterns, cut shapes, offcuts, and carton rounding with sample data. Nothing in this demo is saved." : "Work through the four steps on the left. The plan and estimate on the right update as you type."}</p>
           </div>
-          <div className="hero-side">
-            <div className="hero-rule" />
-            <p><span>01</span> ROOM ZONES + OPENINGS</p>
-            <p><span>02</span> STRAIGHT · OFFSET · DIAGONAL</p>
-            <p><span>03</span> NUMBERED CUT SHAPES</p>
-          </div>
-          <div className="hero-index" aria-hidden="true">TL<span>—</span>26</div>
-        </section>
+          <button type="button" className="tour-button" data-tour="tour" onClick={tour.start}>Take the tour</button>
+        </header>
 
-        <div id="planner" className="section-bar"><div><span className="section-index">01</span><span>PLAN A SURFACE</span></div><span className="section-bar-note">GEOMETRY · PATTERN · KERF</span></div>
-
-        <section className="planner-grid">
+        <section id="planner" className="planner-grid">
           <aside className="control-panel">
-            <div className="panel-title-row"><div><span className="field-kicker">INPUTS</span><h2>Surface setup</h2></div><button className="text-button" type="button" onClick={() => { const originalProduct = catalogItems.find((item) => item.id === initialCatalogItemId); setForm(startingForm); setInstallerEstimate(initialInstallerEstimate); setInstallerNote(""); setSelectedPiece(null); setCatalogItemId(initialCatalogItemId || ""); setCatalogSearch(originalProduct ? catalogLabel(originalProduct) : ""); setSaveMessage(""); }}>Reset inputs</button></div>
+            <div className="panel-title-row"><h2>Plan this surface</h2></div>
             <div className="editor-toolbar">
               <div className="history-buttons" role="group" aria-label="Edit history"><button type="button" onClick={() => { dispatchForm({ type: "undo" }); setSelectedPiece(null); }} disabled={!formHistory.past.length} aria-keyshortcuts="Control+Z Meta+Z">Undo</button><button type="button" onClick={() => { dispatchForm({ type: "redo" }); setSelectedPiece(null); }} disabled={!formHistory.future.length} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">Redo</button></div>
+              <button className="text-button reset-button" type="button" onClick={() => { const originalProduct = catalogItems.find((item) => item.id === initialCatalogItemId); setForm(startingForm); setInstallerEstimate(initialInstallerEstimate); setInstallerNote(""); setSelectedPiece(null); setCatalogItemId(initialCatalogItemId || ""); setCatalogSearch(originalProduct ? catalogLabel(originalProduct) : ""); setSaveMessage(""); }}>Reset inputs</button>
               <UnitPicker unit={unit} onChange={changeUnit} />
             </div>
             <p className="microcopy">Room and tile sizes use the unit above. Feet and inches can be typed as 12' 6". Grout and kerf stay in millimetres.</p>
             {pendingDraft && <div className="draft-banner" role="status"><p><strong>Unsaved changes found on this device</strong> from {formatTime(pendingDraft.savedAt)}.</p><div><button type="button" className="save-plan-button" onClick={restoreDraft}>Restore them</button><button type="button" className="text-button" onClick={discardDraft}>Discard</button></div></div>}
             {storageError && <p className="field-error" role="alert">{storageError}</p>}
 
-              <label className="input-label" htmlFor="plan-id">Room plan ID <span>24 CHARACTERS MAX</span></label>
+
+            <ol className="step-nav" aria-label="Planning steps" data-tour="steps">
+              {PLAN_STEPS.map((item, index) => {
+                const stepErrors = item.fields.filter((field) => errors[field]).length;
+                return <li key={item.id}><button type="button" className={stepErrors ? "has-error" : undefined} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}><span className="step-number" aria-hidden="true">{stepErrors ? "!" : index + 1}</span><span className="step-text"><strong>{item.title}</strong><small>{stepErrors ? `${stepErrors} to fix` : item.hint}</small></span></button></li>;
+              })}
+            </ol>
+
+            <div className="step-body" data-tour="inputs">
+            <div className="step-heading"><p>Step {step + 1} of {PLAN_STEPS.length}</p><h3>{PLAN_STEPS[step].heading}</h3></div>
+            {step === 0 && <>
+            <label className="input-label" htmlFor="plan-id">Room plan ID <span>Up to 24 characters</span></label>
             <input id="plan-id" className="text-control" value={form.planId} maxLength={24} onChange={(event) => updateField("planId", event.target.value)} placeholder="UAE-01" {...errorProps(errors, "planId")} />
             <FieldError id="planId-error" message={errors.planId} />
 
-            <div className="control-section-heading"><span>Room dimensions</span><span>{form.roomGeometry ? "SET BY ROOM GEOMETRY" : unit.toUpperCase()}</span></div>
+            <div className="control-section-heading"><span>Room dimensions</span><span>{form.roomGeometry ? "Set by room outline" : unit}</span></div>
             <div className="input-row">
               <label className="input-unit"><span>Width</span><div><LengthInput id="roomWidth" aria-label={`Room width in ${unit}`} unit={unit} readOnly={Boolean(form.roomGeometry)} valueMm={form.roomWidth} onChange={(value) => updateField("roomWidth", value)} {...errorProps(errors, "roomWidth")} /><b>{unit}</b></div></label>
               <label className="input-unit"><span>Length</span><div><LengthInput id="roomLength" aria-label={`Room length in ${unit}`} unit={unit} readOnly={Boolean(form.roomGeometry)} valueMm={form.roomLength} onChange={(value) => updateField("roomLength", value)} {...errorProps(errors, "roomLength")} /><b>{unit}</b></div></label>
@@ -383,7 +412,10 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
               onChange={(geometry) => updateField("roomGeometry", geometry)}
             />
 
-            <div className="control-section-heading tile-size-heading"><span>Supplier catalog</span><span>{catalogItems.length} PUBLISHED FORMATS</span></div>
+            </>}
+
+            {step === 1 && <>
+            <div className="control-section-heading tile-size-heading"><span>Supplier catalog</span><span>{catalogItems.length} published formats</span></div>
             <div className="catalog-picker">
               <label className="visually-hidden" htmlFor="catalog-search">Search supplier catalog</label>
               <input id="catalog-search" className="text-control" type="search" value={catalogSearch} onChange={(event) => { setCatalogSearch(event.target.value); setCatalogItemId(""); setForm((current) => ({ ...current, tilesPerCarton: "" })); setInstallerEstimate(""); }} placeholder="Search brand, collection, color, or code" />
@@ -396,7 +428,7 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
               {!catalogItems.length && <p className="catalog-empty">No supplier catalog is published yet. Custom tile dimensions are available.</p>}
             </div>
 
-            <div className="control-section-heading tile-size-heading"><span>Tile dimensions</span><span>{selectedCatalogItem ? "CATALOG FORMAT" : `CUSTOM / ${unit.toUpperCase()}`}</span></div>
+            <div className="control-section-heading tile-size-heading"><span>Tile dimensions</span><span>{selectedCatalogItem ? "From catalog" : `Custom size in ${unit}`}</span></div>
             <div className="input-row">
               <label className="input-unit"><span>Width</span><div><LengthInput id="tileWidth" aria-label={`Tile width in ${unit}`} unit={unit} readOnly={Boolean(selectedCatalogItem)} valueMm={form.tileWidth} onChange={(value) => updateField("tileWidth", value)} {...errorProps(errors, "tileWidth")} /><b>{unit}</b></div></label>
               <label className="input-unit"><span>Length</span><div><LengthInput id="tileLength" aria-label={`Tile length in ${unit}`} unit={unit} readOnly={Boolean(selectedCatalogItem)} valueMm={form.tileLength} onChange={(value) => updateField("tileLength", value)} {...errorProps(errors, "tileLength")} /><b>{unit}</b></div></label>
@@ -410,6 +442,9 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
             <FieldError id="kerf-error" message={errors.kerf} />
             <p className="microcopy">Use the measured blade kerf. The nesting estimate conservatively reserves it on each cut dimension.</p>
 
+            </>}
+
+            {step === 2 && <>
             <label className="input-label select-label" htmlFor="pattern">Installation pattern</label>
             <div className="select-shell"><select id="pattern" value={form.pattern || "straight"} onChange={(event) => updateField("pattern", event.target.value)}><option value="straight">Straight lay</option><option value="half-offset">Half-offset (50%)</option><option value="third-offset">One-third offset</option><option value="two-thirds-offset">Two-thirds offset</option><option value="diagonal">Diagonal (45°)</option><option value="herringbone">Herringbone 90° (2:1 tile)</option></select></div>
 
@@ -422,18 +457,20 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
             <label className="input-label select-label" htmlFor="orientation">Tile direction{form.pattern === "herringbone" && <span>SET BY PATTERN</span>}</label>
             <div className="select-shell"><select id="orientation" disabled={form.pattern === "herringbone"} value={form.orientation} onChange={(event) => updateField("orientation", event.target.value)}><option value="standard">Tile width across room width</option><option value="rotated">Rotate tile 90°</option></select></div>
 
-            <div className="control-section-heading buffer-heading"><span>Order buffer</span><span>BREAKAGE / REPAIR</span></div>
-            <div className="range-line"><input aria-label="Order buffer percent" type="range" min="0" max="20" step="1" value={form.reserve} onChange={(event) => updateField("reserve", Number(event.target.value))} style={{ "--range-fill": `${Number(form.reserve) * 5}%` }} /><strong>{formatNumber(Number(form.reserve) || 0)}<small>%</small></strong></div>
-            <p className="microcopy">Added after tile nesting and rounded up to a whole tile.</p>
-
-            <label className="input-unit carton-unit"><span>Tiles per carton <small>OPTIONAL · VERIFY PACK LABEL</small></span><div><input id="tilesPerCarton" aria-label="Tiles per carton" type="number" inputMode="numeric" min="1" max="1000" step="1" value={form.tilesPerCarton} onChange={(event) => updateField("tilesPerCarton", event.target.value)} placeholder="Not provided" {...errorProps(errors, "tilesPerCarton")} /><b>tiles</b></div></label>
-            <FieldError id="tilesPerCarton-error" message={errors.tilesPerCarton} />
-            <p className="microcopy">Carton rounding uses this user-entered value only; catalog pack sizes are currently unverified.</p>
-
-            {plan.error && <div className="validation-error" role="alert">{errorFields.length ? <span>Fix {errorFields.length === 1 ? "this field" : `these ${errorFields.length} fields`} to build the plan: {errorFields.map((field, index) => <span key={field}>{index ? ", " : ""}<a href={`#${field}`}>{FIELD_LABELS[field]}</a></span>)}.</span> : <span>{plan.error}</span>}</div>}
             <div className="assumption-card"><p><strong>{validPlan?.geometryMode ? "Polygon-clipped layout." : "Rectangular room layout."}</strong> {validPlan?.geometryMode ? `Each cut is assigned to one source: a new tile or a specific offcut${validPlan.offcutAllocation?.method === "shape-aware" ? ", matched by its true outline" : ", packed by its bounding box with kerf"}. Installers should confirm offcut use on site.` : `The pattern uses ${form.layoutStart === "top-left" ? "a top-left starting point" : "a centered grid"}; no perimeter grout is added. Tile dimensions are finished stock dimensions.`} {form.allowCutRotation ? "Rectangular cut pieces may rotate on stock; verify product direction before cutting." : "Cut pieces keep the entered stock direction."}</p></div>
             {validPlan?.layoutSearch && <div className="layout-warning layout-search-note" role="status"><span>Checked {validPlan.layoutSearch.evaluations} starting points. Chosen layout: {validPlan.layoutSearch.best.stockTiles} stock tiles, smallest cut {formatMm(validPlan.layoutSearch.best.smallestCutMm ?? 0)}.{validPlan.layoutSearch.baseline ? ` Centered layout: ${validPlan.layoutSearch.baseline.stockTiles} tiles, smallest cut ${formatMm(validPlan.layoutSearch.baseline.smallestCutMm ?? 0)}.` : ""}</span></div>}
             {validPlan?.layoutWarnings?.map((warning) => <div className="layout-warning" role="status" key={warning}><span>{warning}</span></div>)}
+            </>}
+
+            {step === 3 && <>
+            <div className="control-section-heading buffer-heading"><span>Order buffer</span><span>Breakage and repairs</span></div>
+            <div className="range-line"><input aria-label="Order buffer percent" type="range" min="0" max="20" step="1" value={form.reserve} onChange={(event) => updateField("reserve", Number(event.target.value))} style={{ "--range-fill": `${Number(form.reserve) * 5}%` }} /><strong>{formatNumber(Number(form.reserve) || 0)}<small>%</small></strong></div>
+            <p className="microcopy">Added after tile nesting and rounded up to a whole tile.</p>
+
+            <label className="input-unit carton-unit"><span>Tiles per carton <small>Optional, check the pack label</small></span><div><input id="tilesPerCarton" aria-label="Tiles per carton" type="number" inputMode="numeric" min="1" max="1000" step="1" value={form.tilesPerCarton} onChange={(event) => updateField("tilesPerCarton", event.target.value)} placeholder="Not provided" {...errorProps(errors, "tilesPerCarton")} /><b>tiles</b></div></label>
+            <FieldError id="tilesPerCarton-error" message={errors.tilesPerCarton} />
+            <p className="microcopy">Carton rounding uses this user-entered value only; catalog pack sizes are currently unverified.</p>
+
             {localMode ? <div className="save-plan-panel device-save-panel">
               <span className="field-kicker">SAVED ON THIS DEVICE</span>
               <p role="status">{deviceSavedAt ? `Saved automatically at ${formatTime(deviceSavedAt)}.` : "Saves automatically as you type."} Clearing this browser's site data deletes device plans, so download the PDF for anything you need to keep.</p>
@@ -451,12 +488,21 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
               <button className="save-plan-button" type="button" onClick={savePlan} disabled={!validPlan || isSaving || installerEstimateInvalid || installerEstimateBelowFloor}>{isSaving ? "Saving calculation…" : roomPlanId ? "Save new calculation version" : "Save surface plan"}</button>
               <p className="microcopy">Each save records an immutable calculation snapshot and algorithm version. Estimates below the area-only minimum are rejected.</p>
             </div>}
+            </>}
+            </div>
+
+            {plan.error && <div className="validation-error" role="alert">{errorFields.length ? <span>Fix {errorFields.length === 1 ? "this field" : `these ${errorFields.length} fields`} to build the plan: {errorFields.map((field, index) => <span key={field}>{index ? ", " : ""}<a href={`#${field}`} onClick={(event) => { event.preventDefault(); goToField(field); }}>{FIELD_LABELS[field]}</a></span>)}.</span> : <span>{plan.error}</span>}</div>}
+
+            <div className="step-footer">
+              {step > 0 ? <button type="button" className="step-back" onClick={() => setStep(step - 1)}>Back</button> : <span />}
+              {step < PLAN_STEPS.length - 1 && <button type="button" className="step-next" onClick={() => setStep(step + 1)}>Next: {PLAN_STEPS[step + 1].title}</button>}
+            </div>
           </aside>
 
           <div className="plan-output-column">
-          <section id="plan-view" className="model-panel" aria-label={modelView === "3d" ? "Interactive three-dimensional tile layout" : "Interactive two-dimensional tile layout"}>
-            <div className="model-topbar"><div><span className="field-kicker">MODEL / {validPlan ? validPlan.planId : "WAITING FOR INPUT"}</span><h2>Room in {modelView === "3d" ? "3D" : "2D"}<span className="cyan-period">.</span></h2></div>
-              <div className="model-actions"><div className="model-view-switch" role="group" aria-label="Choose plan view"><button type="button" aria-pressed={modelView === "2d"} onClick={() => setModelView("2d")}>2D</button><button type="button" aria-pressed={modelView === "3d"} onClick={() => setModelView("3d")}>3D</button></div><button className="text-button" type="button" onClick={() => exportPlanSvg(validPlan)} disabled={!validPlan}>SVG plan</button><button className="text-button" type="button" onClick={() => downloadText(`${validPlan.planId.replace(/[^a-z0-9_-]/gi, "-")}-cut-list.csv`, cutListToCsv(validPlan), "text/csv;charset=utf-8")} disabled={!validPlan}>CSV cut list</button><button className="text-button" type="button" onClick={() => printCutList(validPlan, unit)} disabled={!validPlan}>Plan page</button><button className="text-button" type="button" onClick={() => downloadPdf(validPlan, unit)} disabled={!validPlan}>PDF</button><button className="text-button" type="button" onClick={() => downloadText(`${validPlan.planId.replace(/[^a-z0-9_-]/gi, "-")}-order-sheet.csv`, orderSheetToCsv(orderSheet), "text/csv;charset=utf-8")} disabled={!validPlan}>Order sheet</button>{orderSheet && <a className="text-button" href={whatsappShareUrl(orderSheetToText(orderSheet))} target="_blank" rel="noopener noreferrer">WhatsApp quote</a>}</div>
+          <section id="plan-view" className="model-panel" data-tour="plan" aria-label={modelView === "3d" ? "Interactive three-dimensional tile layout" : "Interactive two-dimensional tile layout"}>
+            <div className="model-topbar"><div><span className="field-kicker">MODEL / {validPlan ? validPlan.planId : "WAITING FOR INPUT"}</span><h2>Room in {modelView === "3d" ? "3D" : "2D"}</h2></div>
+              <div className="model-actions"><div className="model-view-switch" role="group" aria-label="Choose plan view"><button type="button" aria-pressed={modelView === "2d"} onClick={() => setModelView("2d")}>2D</button><button type="button" aria-pressed={modelView === "3d"} onClick={() => setModelView("3d")}>3D</button></div></div>
             </div>
             <div className="model-viewport">
               {validPlan ? modelView === "3d"
@@ -471,9 +517,10 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
               <div className="model-legend"><span><i className="legend-tile legend-full" /> FULL TILE</span><span><i className="legend-tile legend-cut" /> CUT PIECE</span><span><i className="legend-gap" /> GROUT</span></div>
               <div className="model-caption-right">{activePiece ? <><b>PIECE {activePiece.number}</b><span>{formatNumber(activePiece.w)} × {formatNumber(activePiece.h)} mm</span></> : <><b>ROOM GRID</b><span>{validPlan ? `${validPlan.columns.length} cols × ${validPlan.rows.length} rows` : "—"}</span></>}</div>
             </div>
+            <div className="export-bar" data-tour="exports"><span>Export</span><button className="text-button" type="button" onClick={() => exportPlanSvg(validPlan)} disabled={!validPlan}>SVG plan</button><button className="text-button" type="button" onClick={() => downloadText(`${validPlan.planId.replace(/[^a-z0-9_-]/gi, "-")}-cut-list.csv`, cutListToCsv(validPlan), "text/csv;charset=utf-8")} disabled={!validPlan}>CSV cut list</button><button className="text-button" type="button" onClick={() => printCutList(validPlan, unit)} disabled={!validPlan}>Plan page</button><button className="text-button" type="button" onClick={() => downloadPdf(validPlan, unit)} disabled={!validPlan}>PDF</button><button className="text-button" type="button" onClick={() => downloadText(`${validPlan.planId.replace(/[^a-z0-9_-]/gi, "-")}-order-sheet.csv`, orderSheetToCsv(orderSheet), "text/csv;charset=utf-8")} disabled={!validPlan}>Order sheet</button>{orderSheet && <a className="text-button" href={whatsappShareUrl(orderSheetToText(orderSheet))} target="_blank" rel="noopener noreferrer">WhatsApp quote</a>}</div>
           </section>
 
-        <section id="estimate" className="metrics-grid" aria-label="Plan estimate">
+        <section id="estimate" className="metrics-grid" data-tour="estimate" aria-label="Plan estimate">
           <article className="metric-card metric-primary"><div className="metric-top"><span>SUGGESTED ORDER</span></div><div className="metric-value">{validPlan ? (validPlan.cartonsToOrder || validPlan.orderQuantity) : "—"}<small>{validPlan?.cartonsToOrder ? "cartons" : "tiles"}</small></div><div className="metric-bottom"><span>{validPlan?.cartonsToOrder ? `${validPlan.tilesToOrder} tiles · ${validPlan.orderQuantity} after buffer` : `includes ${form.reserve}% buffer`}</span><span className="cyan-tag">ESTIMATE</span></div><div className="metric-accent-line" /></article>
           <article className="metric-card"><div className="metric-top"><span>PRACTICAL STOCK PLAN</span></div><div className="metric-value">{validPlan ? validPlan.stockTiles : "—"}<small>tiles</small></div><div className="metric-bottom"><span>{validPlan ? `${validPlan.fullCount} full · ${validPlan.cutPieces.length} cut pieces` : "—"}</span><span>{validPlan ? `${validPlan.pieces.length} pieces` : ""}</span></div></article>
           <article className="metric-card"><div className="metric-top"><span>AREA-ONLY LOWER BOUND</span></div><div className="metric-value">{validPlan ? minimumTilesByArea(validPlan) : "—"}<small>tiles</small></div><div className="metric-bottom"><span>Does not include cut or kerf losses</span><span>REFERENCE</span></div></article>
@@ -513,6 +560,7 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
             return <article className="snapshot-row" key={snapshot.id}><div><strong>{snapshot.algorithm_version}</strong><span>{new Date(snapshot.created_at).toLocaleString()}</span></div><div><small>TileLoop order</small><b>{snapshot.result_summary.orderQuantity} tiles</b></div><div><small>Installer usual</small><b>{comparison ? `${comparison.installer_estimate_tiles} tiles` : "Not recorded"}</b></div><div><small>Difference</small><b className={delta == null ? "" : delta > 0 ? "diff-positive" : delta < 0 ? "diff-negative" : "diff-neutral"}>{delta == null ? "—" : `${delta > 0 ? "+" : ""}${delta}`}</b></div><code>{snapshot.input_hash.slice(0, 12)}…</code></article>;
           })}</div>
         </section>}
+        <PlannerTour open={tour.open} onClose={tour.close} />
       </main>
   );
 }
