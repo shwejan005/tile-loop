@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRectangularRoomGeometry, normalizeRoomGeometry, roomGeometryBounds, validateRoomGeometry } from "../lib/geometry/room.js";
+import { outlineFromWallWalk, scaleTracedOutline } from "../lib/geometry/room-input.js";
+import { dxfOutlinesToRoomGeometry, parseDxfOutlines } from "../lib/import/dxf.js";
 
 function rectangleRing(x, y, width, length) {
   return [[x, y], [x + width, y], [x + width, y + length], [x, y + length]];
@@ -98,6 +100,13 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
   const [traceImageSize, setTraceImageSize] = useState(null);
   const [tracePoints, setTracePoints] = useState([]);
   const [traceActive, setTraceActive] = useState(false);
+  const [traceScaleEdge, setTraceScaleEdge] = useState("0");
+  const [traceScaleLength, setTraceScaleLength] = useState("");
+  const [wallWalk, setWallWalk] = useState("");
+  const [dxfText, setDxfText] = useState("");
+  const [dxfUnit, setDxfUnit] = useState("auto");
+  const [dxfOutlineId, setDxfOutlineId] = useState("");
+  const [dxfInner, setDxfInner] = useState(true);
   const traceSvgRef = useRef(null);
 
   const activeGeometry = useMemo(
@@ -127,6 +136,15 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
     const height = traceImageSize.height * scale;
     return { x: (400 - width) / 2, y: (260 - height) / 2, width, height };
   }, [traceImageSize]);
+
+  const dxfResult = useMemo(() => {
+    if (!dxfText) return null;
+    try {
+      return parseDxfOutlines(dxfText, { unitCode: dxfUnit === "auto" ? undefined : Number(dxfUnit) });
+    } catch (error) {
+      return { error: error.message || "Could not read this DXF file." };
+    }
+  }, [dxfText, dxfUnit]);
 
   useEffect(() => {
     if (mode === "custom" && geometry?.zones?.[0]?.boundary) setCustomBoundary(serializeBoundary(geometry.zones[0].boundary));
@@ -312,23 +330,58 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
       return;
     }
     try {
-      const base = withBaseGeometry(geometry, widthMm, lengthMm);
       const width = Number(widthMm);
       const length = Number(lengthMm);
-      const boundary = tracePoints.map((point) => [
-        Math.round(((point.x - minX) / (maxX - minX)) * width * 100) / 100,
-        Math.round(((point.y - minY) / (maxY - minY)) * length * 100) / 100,
-      ]);
-      const next = {
-        ...base,
-        zones: base.zones.map((zone, index) => index === 0 ? { ...zone, boundary } : zone),
-      };
-      setCustomBoundary(serializeBoundary(boundary));
-      setMode("custom");
+      const boundary = traceScaleLength
+        ? scaleTracedOutline(tracePoints.map((point) => [point.x * traceImageSize.width, point.y * traceImageSize.height]), Number(traceScaleEdge), traceScaleLength)
+        : tracePoints.map((point) => [
+          Math.round(((point.x - minX) / (maxX - minX)) * width * 100) / 100,
+          Math.round(((point.y - minY) / (maxY - minY)) * length * 100) / 100,
+        ]);
+      applyOutline(boundary);
       setTraceActive(false);
-      publish(next);
     } catch (error) {
       setEditorError(error.message || "Could not apply the traced room boundary.");
+    }
+  }
+
+  function applyOutline(boundary) {
+    const base = withBaseGeometry(geometry, widthMm, lengthMm);
+    setCustomBoundary(serializeBoundary(boundary));
+    setMode("custom");
+    publish({ ...base, zones: base.zones.map((zone, index) => index === 0 ? { ...zone, boundary } : zone) });
+  }
+
+  function applyWallWalk() {
+    try {
+      applyOutline(outlineFromWallWalk(wallWalk).boundary);
+    } catch (error) {
+      setEditorError(error.message || "Could not build an outline from these walls.");
+    }
+  }
+
+  async function selectDxf(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      setEditorError("Choose a DXF file smaller than 20 MB.");
+      event.target.value = "";
+      return;
+    }
+    setDxfOutlineId("");
+    setDxfText(await file.text());
+    setEditorError("");
+  }
+
+  function applyDxf() {
+    try {
+      const outlineId = dxfOutlineId || dxfResult.loops[0].id;
+      const next = dxfOutlinesToRoomGeometry(dxfResult.loops, outlineId, { includeInner: dxfInner });
+      setCustomBoundary(serializeBoundary(next.zones[0].boundary));
+      setMode("custom");
+      publish(next);
+    } catch (error) {
+      setEditorError(error.message || "Could not use this DXF outline.");
     }
   }
 
@@ -370,7 +423,43 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
               <button className="geometry-action secondary" type="button" onClick={() => setTracePoints((points) => points.slice(0, -1))} disabled={!tracePoints.length}>Undo point</button>
               <button className="geometry-action" type="button" onClick={applyTrace} disabled={tracePoints.length < 3}>Use traced outline</button>
             </div>
-            <small className="geometry-trace-note">Click at least three points clockwise or counter-clockwise. The trace is scaled to the measured room width and length above. The image stays in this browser; only the point geometry is saved.</small>
+            {tracePoints.length >= 3 && <div className="input-row geometry-input-row">
+              <label className="input-unit"><span>Known wall</span><div><select aria-label="Traced wall with a known length" className="text-control" value={traceScaleEdge} onChange={(event) => setTraceScaleEdge(event.target.value)}>
+                {tracePoints.map((_, index) => <option key={index} value={index}>Point {index + 1} to {(index + 1) % tracePoints.length + 1}</option>)}
+              </select></div></label>
+              <label className="input-unit"><span>Its measured length</span><div><input aria-label="Measured length of the known wall mm" type="number" min="1" value={traceScaleLength} onChange={(event) => setTraceScaleLength(event.target.value)} placeholder="Optional" /><b>mm</b></div></label>
+            </div>}
+            <small className="geometry-trace-note">Click at least three points clockwise or counter-clockwise. With a known wall length, the trace keeps the drawing's proportions; without one, it is stretched to the room width and length above. The image stays in this browser; only the point geometry is saved.</small>
+          </>}
+        </div>
+        <div className="geometry-trace">
+          <label className="input-label" htmlFor="wall-walk">Walk the walls with a laser measure <span>RIGHT-ANGLED ROOMS</span></label>
+          <textarea id="wall-walk" className="text-control geometry-points" value={wallWalk} onChange={(event) => setWallWalk(event.target.value)} placeholder="4000 R 3000 R 1500 R 1000 L 2500 R 2000" />
+          <button className="geometry-action" type="button" onClick={applyWallWalk} disabled={!wallWalk.trim()}>Build outline from walls</button>
+          <small className="geometry-trace-note">Stand in a corner and enter each wall length in mm, with R or L for the turn to the next wall. The last wall must end where the first began (within 20 mm).</small>
+        </div>
+        <div className="geometry-trace">
+          <label className="input-label" htmlFor="dxf-file">Import a DXF floor plan <span>ASCII DXF · MAX 20 MB</span></label>
+          <input id="dxf-file" className="geometry-file-input" type="file" accept=".dxf" onChange={selectDxf} />
+          {dxfResult?.error && <p className="geometry-error" role="alert">{dxfResult.error}</p>}
+          {dxfResult?.loops && <>
+            <div className="input-row geometry-input-row">
+              <label className="input-unit"><span>Drawing units</span><div><select aria-label="DXF drawing units" className="text-control" value={dxfUnit} onChange={(event) => setDxfUnit(event.target.value)}>
+                <option value="auto">From file ({dxfResult.units})</option>
+                <option value="4">Millimetres</option>
+                <option value="5">Centimetres</option>
+                <option value="6">Metres</option>
+                <option value="1">Inches</option>
+                <option value="2">Feet</option>
+              </select></div></label>
+              <label className="input-unit"><span>Room outline</span><div><select aria-label="DXF room outline" className="text-control" value={dxfOutlineId || dxfResult.loops[0].id} onChange={(event) => setDxfOutlineId(event.target.value)}>
+                {dxfResult.loops.slice(0, 50).map((loop) => <option key={loop.id} value={loop.id}>{loop.layer} · {(loop.areaMm2 / 1e6).toFixed(2)} m² · {loop.points.length} points</option>)}
+              </select></div></label>
+            </div>
+            <label className="input-label"><input type="checkbox" checked={dxfInner} onChange={(event) => setDxfInner(event.target.checked)} /> Closed shapes inside the outline are columns or obstacles</label>
+            <button className="geometry-action" type="button" onClick={applyDxf}>Use DXF outline</button>
+            {dxfResult.warnings.map((warning) => <small className="geometry-trace-note" key={warning}>{warning}</small>)}
+            <small className="geometry-trace-note">The file stays in this browser. Check one wall length against the site before planning. DWG files must be saved as DXF first.</small>
           </>}
         </div>
         <label className="input-label" htmlFor="custom-room-boundary">Area 1 outline <span>ORDERED X,Y POINTS</span></label>
