@@ -112,8 +112,8 @@ test("polygon rooms produce numbered cut shapes, shape-aware offcuts, and multip
   assert.ok(plan.pieces.length > 0);
   assert.ok(plan.pieces.every((piece) => /^P-\d{4}$/.test(piece.id) && piece.geometry.length > 0));
   assert.ok(plan.pieces.some((piece) => piece.shape === "polygon"));
-  assert.ok(plan.remnants.some((remnant) => remnant.geometry?.length));
-  assert.ok(plan.remnants.some((remnant) => remnant.reuseCandidates));
+  // Offcuts are leftovers no cut is assigned to; each lists its outline.
+  assert.ok(plan.remnants.every((remnant) => remnant.geometry?.length && Array.isArray(remnant.reuseCandidates)));
 
   const rectangle = createRectangularRoomGeometry(3000, 2700);
   const straight = calculatePlan({ ...DEFAULT_FORM, roomWidth: 3000, roomLength: 2700, reserve: 0, roomGeometry: rectangle, pattern: "straight" });
