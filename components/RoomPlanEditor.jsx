@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { calculatePlan, DEFAULT_FORM, formatArea, formatLocation, formatNumber, formatMm, minimumTilesByArea, SEARCH_MIN_CUT_MM } from "../lib/planner.js";
 import { buildPrintableCutListHtml, cutListToCsv } from "../lib/cut-list-export.js";
+import { buildOrderSheet, orderSheetToCsv, orderSheetToText, whatsappShareUrl } from "../lib/order-sheet.js";
 import { roomGeometryBounds, validateRoomGeometry } from "../lib/geometry/room.js";
 import { saveRoomPlanAction } from "../app/actions/rooms.js";
 import RoomGeometryEditor from "./RoomGeometryEditor.jsx";
@@ -158,6 +159,7 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
   const validPlan = plan && !plan.error ? plan : null;
   const activePiece = selectedPiece && validPlan?.pieces.find((piece) => piece.number === selectedPiece.number);
   const selectedCatalogItem = catalogItems.find((item) => item.id === catalogItemId) || null;
+  const orderSheet = validPlan ? buildOrderSheet(validPlan, { product: selectedCatalogItem ? catalogLabel(selectedCatalogItem) : "" }) : null;
   const filteredCatalogItems = useMemo(() => {
     const query = catalogSearch.trim().toLowerCase();
     if (query.length < 2) return [];
@@ -454,7 +456,7 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
           <div className="plan-output-column">
           <section id="plan-view" className="model-panel" aria-label={modelView === "3d" ? "Interactive three-dimensional tile layout" : "Interactive two-dimensional tile layout"}>
             <div className="model-topbar"><div><span className="field-kicker">MODEL / {validPlan ? validPlan.planId : "WAITING FOR INPUT"}</span><h2>Room in {modelView === "3d" ? "3D" : "2D"}<span className="cyan-period">.</span></h2></div>
-              <div className="model-actions"><div className="model-view-switch" role="group" aria-label="Choose plan view"><button type="button" aria-pressed={modelView === "2d"} onClick={() => setModelView("2d")}>2D</button><button type="button" aria-pressed={modelView === "3d"} onClick={() => setModelView("3d")}>3D</button></div><button className="text-button" type="button" onClick={() => exportPlanSvg(validPlan)} disabled={!validPlan}>SVG plan</button><button className="text-button" type="button" onClick={() => downloadText(`${validPlan.planId.replace(/[^a-z0-9_-]/gi, "-")}-cut-list.csv`, cutListToCsv(validPlan), "text/csv;charset=utf-8")} disabled={!validPlan}>CSV cut list</button><button className="text-button" type="button" onClick={() => printCutList(validPlan, unit)} disabled={!validPlan}>Plan page</button><button className="text-button" type="button" onClick={() => downloadPdf(validPlan, unit)} disabled={!validPlan}>PDF</button></div>
+              <div className="model-actions"><div className="model-view-switch" role="group" aria-label="Choose plan view"><button type="button" aria-pressed={modelView === "2d"} onClick={() => setModelView("2d")}>2D</button><button type="button" aria-pressed={modelView === "3d"} onClick={() => setModelView("3d")}>3D</button></div><button className="text-button" type="button" onClick={() => exportPlanSvg(validPlan)} disabled={!validPlan}>SVG plan</button><button className="text-button" type="button" onClick={() => downloadText(`${validPlan.planId.replace(/[^a-z0-9_-]/gi, "-")}-cut-list.csv`, cutListToCsv(validPlan), "text/csv;charset=utf-8")} disabled={!validPlan}>CSV cut list</button><button className="text-button" type="button" onClick={() => printCutList(validPlan, unit)} disabled={!validPlan}>Plan page</button><button className="text-button" type="button" onClick={() => downloadPdf(validPlan, unit)} disabled={!validPlan}>PDF</button><button className="text-button" type="button" onClick={() => downloadText(`${validPlan.planId.replace(/[^a-z0-9_-]/gi, "-")}-order-sheet.csv`, orderSheetToCsv(orderSheet), "text/csv;charset=utf-8")} disabled={!validPlan}>Order sheet</button>{orderSheet && <a className="text-button" href={whatsappShareUrl(orderSheetToText(orderSheet))} target="_blank" rel="noopener noreferrer">WhatsApp quote</a>}</div>
             </div>
             <div className="model-viewport">
               {validPlan ? modelView === "3d"
