@@ -1,5 +1,6 @@
 import "./globals.css";
 import { League_Spartan } from "next/font/google";
+import ServiceWorkerRegister from "../components/ServiceWorkerRegister.jsx";
 
 const leagueSpartan = League_Spartan({
   subsets: ["latin"],
@@ -15,12 +16,18 @@ export const metadata = {
   },
   description: "Create private tile projects, inspect kerf-aware cut estimates, and retain a versioned calculation history for on-site review.",
   applicationName: "TileLoop",
+  appleWebApp: { capable: true, title: "TileLoop", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
+};
+
+export const viewport = {
+  themeColor: "#172124",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={leagueSpartan.variable} data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>{children}<ServiceWorkerRegister /></body>
     </html>
   );
 }
