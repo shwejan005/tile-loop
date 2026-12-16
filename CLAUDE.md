@@ -24,4 +24,12 @@ TileLoop is an early-stage, browser-based tile installation planning and visuali
 
 ## Design skills in this repo
 
-`.claude/settings.json` registers four plugin marketplaces and enables their plugins for this project: Hallmark (`/hallmark`), Astryx (`astryx`), 21st.dev (`21st` skills plus the 21st MCP server, signed in with OAuth on first use) and unslop (`/unslop`). Claude Code asks each person to trust and install them the first time they open the repo. The Hairline figure skills (`/hairline-create`, `/hairline-adopt`) are vendored in `.claude/skills/` from lucasmarkes/hairline (MIT). Use these skills for UI work, but keep TileLoop's current UI stack: do not add Astryx or other UI libraries unless asked.
+`.claude/settings.json` registers plugin marketplaces and enables these plugins for this project. Claude Code asks each person to trust and install them the first time they open the repo.
+
+- UI and design: Hallmark (`/hallmark`), Impeccable (`/impeccable`), unslop (`/unslop`), Astryx (`astryx`), 21st.dev (`21st` skills plus the 21st MCP server, OAuth sign-in on first use), Diagram Design (`diagram-design`).
+- Writing and research: Humanizer (`humanizer`), last30days (`/last30days`).
+- Coding style: Ponytail, which is on in every session through its hooks and pushes toward writing less new code.
+
+Vendored skills in `.claude/skills/`: Hairline (`/hairline-create`, `/hairline-adopt`, from lucasmarkes/hairline, MIT) and taste (`/taste <url>`, from senlindesign/taste-skill, MIT per its README). `/taste` uses the Playwright MCP server declared in `.mcp.json`.
+
+Use these for UI work, but keep TileLoop's current UI stack: do not add Astryx or other UI libraries unless asked. When writing about TileLoop with Humanizer or any other skill, the accuracy rules above still apply.
