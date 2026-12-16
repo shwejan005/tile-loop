@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useDeferredValue, useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { calculatePlan, DEFAULT_FORM, formatArea, formatLocation, formatNumber, minimumTilesByArea } from "../lib/planner.js";
+import { calculatePlan, DEFAULT_FORM, formatArea, formatLocation, formatNumber, formatMm, minimumTilesByArea, SEARCH_MIN_CUT_MM } from "../lib/planner.js";
 import { buildPrintableCutListHtml, cutListToCsv } from "../lib/cut-list-export.js";
 import { roomGeometryBounds, validateRoomGeometry } from "../lib/geometry/room.js";
 import { saveRoomPlanAction } from "../app/actions/rooms.js";
@@ -112,7 +112,9 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
   const [saveMessage, setSaveMessage] = useState("");
   const [isSaving, startSaving] = useTransition();
   const router = useRouter();
-  const plan = useMemo(() => calculatePlan(form), [form]);
+  // The optimized starting point runs a layout search, so let typing stay responsive.
+  const deferredForm = useDeferredValue(form);
+  const plan = useMemo(() => calculatePlan(deferredForm), [deferredForm]);
   const validPlan = plan && !plan.error ? plan : null;
   const activePiece = selectedPiece && validPlan?.pieces.find((piece) => piece.number === selectedPiece.number);
   const selectedCatalogItem = catalogItems.find((item) => item.id === catalogItemId) || null;
@@ -267,7 +269,8 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
             <div className="select-shell"><select id="pattern" value={form.pattern || "straight"} onChange={(event) => updateField("pattern", event.target.value)}><option value="straight">Straight lay</option><option value="half-offset">Half-offset (50%)</option><option value="third-offset">One-third offset</option><option value="two-thirds-offset">Two-thirds offset</option><option value="diagonal">Diagonal (45°)</option><option value="herringbone">Herringbone 90° (2:1 tile)</option></select></div>
 
             <label className="input-label select-label" htmlFor="layout-start">Layout starting point</label>
-            <div className="select-shell"><select id="layout-start" aria-label="Layout starting point" value={form.layoutStart || "centered"} onChange={(event) => updateField("layoutStart", event.target.value)}><option value="centered">Center the pattern</option><option value="top-left">Start at top-left of room bounds</option></select></div>
+            <div className="select-shell"><select id="layout-start" aria-label="Layout starting point" value={form.layoutStart || "centered"} onChange={(event) => updateField("layoutStart", event.target.value)}><option value="centered">Center the pattern</option><option value="top-left">Start at top-left of room bounds</option><option value="optimized">Fewest tiles, every cut ≥ {SEARCH_MIN_CUT_MM} mm</option></select></div>
+            {form.layoutStart === "optimized" && <p className="microcopy">Searches grid starting points and keeps the one that needs the fewest stock tiles without cuts under {SEARCH_MIN_CUT_MM} mm. Edge pieces may be uneven; check the look with the client.</p>}
 
             <label className="cut-rotation-option"><input type="checkbox" checked={form.allowCutRotation === true} onChange={(event) => updateField("allowCutRotation", event.target.checked)} /><span><strong>Allow cut rotation on stock</strong><small>Rectangle cuts only. Turn on only for non-directional tile; grain, print, and finish may restrict rotation.</small></span></label>
 
@@ -282,7 +285,8 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
             <p className="microcopy">Carton rounding uses this user-entered value only; catalog pack sizes are currently unverified.</p>
 
             {plan.error && <div className="validation-error" role="alert"><span>{plan.error}</span></div>}
-            <div className="assumption-card"><p><strong>{validPlan?.geometryMode ? "Polygon-clipped layout." : "Rectangular room layout."}</strong> {validPlan?.geometryMode ? "Cut-piece bounds are conservatively packed with kerf; reuse candidates require a bounding-box fit and still need installer review." : `The pattern uses ${form.layoutStart === "top-left" ? "a top-left starting point" : "a centered grid"}; no perimeter grout is added. Tile dimensions are finished stock dimensions.`} {form.allowCutRotation ? "Rectangular cut pieces may rotate on stock; verify product direction before cutting." : "Cut pieces keep the entered stock direction."}</p></div>
+            <div className="assumption-card"><p><strong>{validPlan?.geometryMode ? "Polygon-clipped layout." : "Rectangular room layout."}</strong> {validPlan?.geometryMode ? `Each cut is assigned to one source: a new tile or a specific offcut${validPlan.offcutAllocation?.method === "shape-aware" ? ", matched by its true outline" : ", packed by its bounding box with kerf"}. Installers should confirm offcut use on site.` : `The pattern uses ${form.layoutStart === "top-left" ? "a top-left starting point" : "a centered grid"}; no perimeter grout is added. Tile dimensions are finished stock dimensions.`} {form.allowCutRotation ? "Rectangular cut pieces may rotate on stock; verify product direction before cutting." : "Cut pieces keep the entered stock direction."}</p></div>
+            {validPlan?.layoutSearch && <div className="layout-warning layout-search-note" role="status"><span>Checked {validPlan.layoutSearch.evaluations} starting points. Chosen layout: {validPlan.layoutSearch.best.stockTiles} stock tiles, smallest cut {formatMm(validPlan.layoutSearch.best.smallestCutMm ?? 0)}.{validPlan.layoutSearch.baseline ? ` Centered layout: ${validPlan.layoutSearch.baseline.stockTiles} tiles, smallest cut ${formatMm(validPlan.layoutSearch.baseline.smallestCutMm ?? 0)}.` : ""}</span></div>}
             {validPlan?.layoutWarnings?.map((warning) => <div className="layout-warning" role="status" key={warning}><span>{warning}</span></div>)}
             {demoMode ? <div className="save-plan-panel demo-save-panel"><span className="field-kicker">DEMO MODE / READ ONLY</span><p>Start a private project to save plans, compare installer estimates, and record actual installation outcomes.</p><Link className="save-plan-button" href="/signup">Create an account</Link></div> : <div className="save-plan-panel">
               <span className="field-kicker">SAVE TO PROJECT</span>
@@ -322,7 +326,7 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
           <article className="metric-card metric-primary"><div className="metric-top"><span>SUGGESTED ORDER</span></div><div className="metric-value">{validPlan ? (validPlan.cartonsToOrder || validPlan.orderQuantity) : "—"}<small>{validPlan?.cartonsToOrder ? "cartons" : "tiles"}</small></div><div className="metric-bottom"><span>{validPlan?.cartonsToOrder ? `${validPlan.tilesToOrder} tiles · ${validPlan.orderQuantity} after buffer` : `includes ${form.reserve}% buffer`}</span><span className="cyan-tag">ESTIMATE</span></div><div className="metric-accent-line" /></article>
           <article className="metric-card"><div className="metric-top"><span>PRACTICAL STOCK PLAN</span></div><div className="metric-value">{validPlan ? validPlan.stockTiles : "—"}<small>tiles</small></div><div className="metric-bottom"><span>{validPlan ? `${validPlan.fullCount} full · ${validPlan.cutPieces.length} cut pieces` : "—"}</span><span>{validPlan ? `${validPlan.pieces.length} pieces` : ""}</span></div></article>
           <article className="metric-card"><div className="metric-top"><span>AREA-ONLY LOWER BOUND</span></div><div className="metric-value">{validPlan ? minimumTilesByArea(validPlan) : "—"}<small>tiles</small></div><div className="metric-bottom"><span>Does not include cut or kerf losses</span><span>REFERENCE</span></div></article>
-          <article className="metric-card"><div className="metric-top"><span>OFFCUT CANDIDATES</span></div><div className="metric-value">{validPlan ? validPlan.remnantCount : "—"}<small>pieces</small></div><div className="metric-bottom"><span>both sides ≥ 150 mm</span><span>{validPlan ? formatArea(validPlan.remnantArea) : "—"}</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>PLANNED UTILIZATION</span></div><div className="metric-value">{validPlan?.utilization ? Math.round(validPlan.utilization.utilizationRatio * 1000) / 10 : "—"}<small>% installed</small></div><div className="metric-bottom"><span>{validPlan?.utilization ? `${formatArea(validPlan.utilization.reusableOffcutAreaMm2)} reusable · ${formatArea(validPlan.utilization.unusableWasteAreaMm2)} unusable` : "—"}</span><span>PLAN</span></div></article>
         </section>
 
         <section className="detail-grid">
@@ -337,13 +341,13 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
 
           <article className="detail-card offcut-card">
             <div className="detail-heading"><div><span className="field-kicker">MATERIAL / KEEP IN USE</span><h2>Remnants worth a look.</h2></div></div>
-            <p className="detail-description">Rectangular stock-tile areas left after nesting every room piece. Installer checks final suitability.</p>
+            <p className="detail-description">Stock left after every cut has its source. None of these is assigned to a piece in this plan; each fits a 150 × 150 mm square. Installer checks final suitability.</p>
             <div className="offcut-stack">
-              {validPlan?.remnants.slice(0, 5).map((entry, index) => <div className="offcut-entry" key={entry.id || `${entry.w}-${entry.h}-${index}`}><OffcutShape entry={entry} plan={validPlan} /><span className="offcut-size">{formatNumber(entry.w)} × {formatNumber(entry.h)} <i>mm</i></span><span className="offcut-quantity">×{entry.qty}</span>{entry.reuseCandidates?.length > 0 && <small className="offcut-reuse">Bounding-box fit candidates: {entry.reuseCandidates.flatMap((candidate) => candidate.pieceIds || []).join(", ")}</small>}</div>)}
-              {validPlan && validPlan.remnantCount === 0 && <div className="offcut-empty">No remaining rectangle meets 150 × 150 mm in this nesting estimate.</div>}
+              {validPlan?.remnants.slice(0, 5).map((entry, index) => <div className="offcut-entry" key={entry.id || `${entry.w}-${entry.h}-${index}`}><OffcutShape entry={entry} plan={validPlan} /><span className="offcut-size">{formatNumber(entry.w)} × {formatNumber(entry.h)} <i>mm</i></span><span className="offcut-quantity">×{entry.qty}</span></div>)}
+              {validPlan && validPlan.remnantCount === 0 && <div className="offcut-empty">No leftover piece fits a 150 × 150 mm square in this plan.</div>}
               {!validPlan && <div className="offcut-empty">Offcut candidates appear when the room dimensions are valid.</div>}
             </div>
-            <div className="estimate-note"><span>Repeatable guillotine estimate. Kerf is conservatively reserved; breakage and site cutting order can still change reuse.</span></div>
+            <div className="estimate-note"><span>{validPlan?.offcutAllocation?.cutsFromOffcuts ? `${validPlan.offcutAllocation.cutsFromOffcuts} cuts are planned from other cuts\u2019 offcuts. ` : ""}Planning estimate. Kerf is reserved on every cut; breakage and site cutting order can still change reuse.</span></div>
           </article>
         </section>
           </div>
