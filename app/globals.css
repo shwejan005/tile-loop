@@ -469,6 +469,7 @@ a { color: inherit; text-decoration: none; }
 .plan-2d-piece { stroke: #64767a; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; outline: none; }
 .plan-2d-piece.is-full { fill: #e6eef0; }
 .plan-2d-piece.is-cut { fill: #66e5f0; }
+.plan-2d-piece.is-narrow-cut { fill: #f2a36b; }
 .plan-2d-piece:hover, .plan-2d-piece:focus { stroke: #00a7b7; stroke-width: 5; }
 .plan-2d-piece.is-selected { fill: #00d4e8; stroke: white; stroke-width: 5; }
 .plan-2d-label { fill: #26373a; font: 600 120px var(--font-sans); text-anchor: middle; dominant-baseline: central; }
