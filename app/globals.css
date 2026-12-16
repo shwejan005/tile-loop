@@ -958,3 +958,37 @@ a { color: inherit; text-decoration: none; }
   .demo-workflow a { gap: 6px; padding-right: 6px; padding-left: 6px; }
   .demo-workflow a > strong { font-size: 8px; }
 }
+
+/* Field workflow: undo/redo, units, inline errors, drafts, device plans */
+.editor-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 10px 0 4px; }
+.history-buttons, .unit-picker { display: inline-flex; border: 1px solid #dce4e5; border-radius: 2px; background: white; }
+.history-buttons button, .unit-picker button { min-width: 38px; min-height: 30px; padding: 0 9px; border: 0; background: transparent; color: var(--ink); font-size: 10px; font-weight: 700; }
+.history-buttons button + button, .unit-picker button + button { border-left: 1px solid #dce4e5; }
+.unit-picker button[aria-pressed="true"] { background: var(--black); color: white; }
+.field-error { margin: 5px 0 0; color: #a34f40; font-size: 10px; line-height: 1.35; }
+.input-unit > div:has([aria-invalid="true"]), .text-control[aria-invalid="true"] { border-color: #d9826f; }
+.validation-error a { color: inherit; text-decoration: underline; }
+.draft-banner { margin: 10px 0; border: 1px solid #c8e5e7; background: var(--cyan-pale); padding: 10px; font-size: 11px; }
+.draft-banner p { margin: 0 0 8px; }
+.draft-banner div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.draft-banner .save-plan-button { width: auto; margin: 0; padding: 0 14px; }
+.device-save-panel p { font-size: 11px; line-height: 1.45; color: var(--muted); }
+.field-planner { padding-bottom: 60px; }
+.field-intro { max-width: 680px; padding: 26px 0 18px; }
+.field-intro h1 { margin: 6px 0 10px; font-size: clamp(30px, 6vw, 44px); letter-spacing: -1px; }
+.field-intro p { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.field-intro .save-plan-button { width: auto; padding: 0 20px; }
+.device-plan-list { display: grid; gap: 8px; max-width: 680px; }
+.device-plan-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--line); background: white; padding: 12px 14px; }
+.device-plan-row a { display: grid; gap: 3px; min-width: 0; }
+.device-plan-row strong { font-size: 16px; }
+.device-plan-row span, .device-plan-row small { color: var(--muted); font-size: 12px; }
+
+/* Phones: 16px inputs stop iOS from zooming on focus; 44px targets for gloved, dusty hands. */
+@media (max-width: 760px) {
+  .input-unit input, .text-control, .select-shell select { font-size: 16px; }
+  .input-unit > div, .text-control:not(textarea) { min-height: 44px; }
+  .input-unit > span, .field-error, .microcopy { font-size: 12px; }
+  .history-buttons button, .unit-picker button, .model-actions .text-button { min-height: 44px; font-size: 13px; }
+  .model-actions { flex-wrap: wrap; }
+}
