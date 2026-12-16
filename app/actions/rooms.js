@@ -97,6 +97,7 @@ function buildResultSummary(plan) {
       h: piece.h,
       areaMm2: piece.areaMm2 ?? piece.w * piece.h,
       full: piece.full,
+      belowMinimumCut: piece.belowMinimumCut === true,
       stockRotated: piece.stockRotated === true,
       shape: piece.shape || "rectangle",
       location: piece.location,
