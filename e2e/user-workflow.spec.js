@@ -27,6 +27,30 @@ const canUseLocalSupabase = await localServicesAreReady();
 const localSupabaseSkipReason = "Local Supabase and Mailpit are not reachable. Start and reset the local stack for authenticated E2E coverage.";
 const password = "TileLoopE2E!Secure2026";
 
+test("the field planner keeps device plans with units, field errors and undo on a phone", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  try {
+    await page.goto("/field");
+    await page.getByRole("button", { name: "New device plan" }).click();
+    await expect(page.getByRole("heading", { name: /Room in 2D/ })).toBeVisible();
+    await page.getByRole("group", { name: /Units/ }).getByRole("button", { name: "ft" }).click();
+    await page.locator("#roomWidth").fill(`16' 6"`);
+    await page.locator("#kerf").fill("15");
+    await expect(page.locator("#kerf-error")).toContainText("between 0 mm and 10 mm");
+    await expect(page.locator(".validation-error")).toContainText("Saw kerf");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.locator("#kerf-error")).toHaveCount(0);
+    await expect(page.locator(".device-save-panel [role=status]")).toContainText("Saved automatically");
+    await page.reload();
+    await expect(page.locator("#roomWidth")).toHaveValue("16.5");
+    await page.goto("/field");
+    await expect(page.locator(".device-plan-row")).toHaveCount(1);
+  } finally {
+    await context.close();
+  }
+});
+
 test("the landing page identifies TileLoop as B2B installer software with a read-only client role", async ({ browser }) => {
   const page = await browser.newPage();
   try {
@@ -78,16 +102,19 @@ test("public demo lets visitors inspect a polygon plan without signing in", asyn
     await expect(page.locator(".validation-error")).toHaveCount(0);
     await page.getByLabel("Installation pattern").selectOption("herringbone");
     await expect(page.locator(".validation-error")).toHaveCount(0);
-    await expect(page.locator(".layout-warning")).toContainText("T-junctions");
+    await expect(page.locator(".layout-warning").filter({ hasText: "T-junctions" })).toHaveCount(1);
     const cutListDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: "CSV cut list" }).click();
     expect((await cutListDownload).suggestedFilename()).toMatch(/cut-list\.csv$/);
     const printableCutList = page.waitForEvent("popup");
-    await page.getByRole("button", { name: "Print / PDF" }).click();
+    await page.getByRole("button", { name: "Plan page" }).click();
     const printPage = await printableCutList;
-    await expect(printPage).toHaveTitle(/TileLoop cut list/);
+    await expect(printPage).toHaveTitle(/Installation plan/);
     await expect(printPage.locator("svg.plan")).toBeVisible();
     await expect(printPage.getByRole("columnheader", { name: "Source tile" })).toBeVisible();
+    const pdfDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "PDF", exact: true }).click();
+    expect((await pdfDownload).suggestedFilename()).toMatch(/installation-plan\.pdf$/);
     await page.getByRole("button", { name: "2D", exact: true }).click();
     await expect(page.getByRole("img", { name: /Interactive two-dimensional tile cut plan/ })).toBeVisible();
     await expect(page.locator(".plan-2d-svg")).toHaveAttribute("viewBox", /^-\d+ -\d+ \d+ \d+$/);
