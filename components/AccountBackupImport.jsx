@@ -53,7 +53,7 @@ export default function AccountBackupImport() {
 
   return (
     <div className="account-backup-import">
-      <label className="input-label" htmlFor="account-backup-file">TileLoop account backup <span>JSON · MAX 20 MB</span></label>
+      <label className="input-label" htmlFor="account-backup-file">TileLoop account backup <span>JSON, up to 20 MB</span></label>
       <input id="account-backup-file" type="file" accept="application/json,.json" onChange={(event) => setFile(event.target.files?.[0] || null)} />
       <button className="outline-button" type="button" disabled={!file || isPending} onClick={restoreBackup}>
         {isPending ? "Restoring backup…" : "Restore as new projects"}

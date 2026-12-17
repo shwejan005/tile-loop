@@ -1,3 +1,4 @@
+import BrandGlyph from "../../../components/BrandGlyph.jsx";
 import { createHash } from "node:crypto";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -34,14 +35,14 @@ function SharedPlanDrawing({ plan }) {
 
   return (
     <svg className="shared-layout" viewBox={`${minX} ${minY} ${width} ${height}`} role="img" aria-label={`Numbered tile layout for ${plan.label}`}>
-      <rect x={minX} y={minY} width={width} height={height} fill="#f4f7f7" />
+      <rect x={minX} y={minY} width={width} height={height} fill="#0C2426" />
       {(summary.pieces || []).map((piece, index) => <g key={piece.id || index}>
         {piece.geometry?.length
-          ? <path d={piecePath(piece.geometry)} fill={piece.full ? "#e5eff0" : "#72d5dd"} stroke="#fff" strokeWidth="5" fillRule="evenodd" />
-          : <rect x={piece.x} y={piece.y} width={piece.w} height={piece.h} fill={piece.full ? "#e5eff0" : "#72d5dd"} stroke="#fff" strokeWidth="5" />}
-        {piece.w > 180 && piece.h > 180 && <text x={piece.x + piece.w / 2} y={piece.y + piece.h / 2} textAnchor="middle" dominantBaseline="central" fontSize="90" fill="#2c4246">{piece.id || index + 1}</text>}
+          ? <path d={piecePath(piece.geometry)} fill={piece.full ? "#E4EBE7" : "#8ED1B8"} stroke="#0C2426" strokeWidth="5" fillRule="evenodd" />
+          : <rect x={piece.x} y={piece.y} width={piece.w} height={piece.h} fill={piece.full ? "#E4EBE7" : "#8ED1B8"} stroke="#0C2426" strokeWidth="5" />}
+        {piece.w > 180 && piece.h > 180 && <text x={piece.x + piece.w / 2} y={piece.y + piece.h / 2} textAnchor="middle" dominantBaseline="central" fontSize="90" fill="rgba(12,36,38,.45)">{piece.id || index + 1}</text>}
       </g>)}
-      {roomGeometry && <path d={outlinePath(roomGeometry)} fill="none" stroke="#1b8791" strokeWidth="12" />}
+      {roomGeometry && <path d={outlinePath(roomGeometry)} fill="none" stroke="rgba(232,239,235,.6)" strokeWidth="12" />}
     </svg>
   );
 }
@@ -62,15 +63,15 @@ export default async function SharedProjectPage({ params }) {
 
   return (
     <div className="app-shell shared-shell">
-      <header className="shared-topbar"><a className="brand" href="/">TileLoop</a><span>READ-ONLY PROJECT</span></header>
+      <header className="shared-topbar"><a className="brand" href="/"><BrandGlyph />TileLoop</a><span>Read-only project</span></header>
       <main className="shared-project">
-        <div className="shared-heading"><span className="field-kicker">CUSTOMER PREVIEW / VIEW ONLY</span><h1>{data.name}</h1><p>Shared TileLoop installation plans. This page does not allow edits.</p></div>
+        <div className="shared-heading"><span className="field-kicker">Shared with you, view only</span><h1>{data.name}</h1><p>Shared TileLoop installation plans. This page does not allow edits.</p></div>
         {data.plans.map((plan) => {
           const summary = plan.snapshot?.result_summary || {};
           const layout = plan.snapshot?.inputs?.layout || {};
           const pieces = summary.pieces || [];
           return <section className="shared-plan" key={plan.label}>
-            <div className="shared-plan-heading"><div><span className="field-kicker">SURFACE / {plan.label}</span><h2>{formatNumber(plan.room_width_mm)} × {formatNumber(plan.room_length_mm)} mm</h2><p>{formatNumber(plan.tile_width_mm)} × {formatNumber(plan.tile_length_mm)} mm tile · {formatNumber(plan.grout_mm)} mm grout · {layout.pattern || "straight"} lay</p></div><div className="shared-plan-metrics"><strong>{summary.orderQuantity ?? "—"}<small>suggested tiles</small></strong><span>{summary.cutPieceCount ?? "—"} cuts · {pieces.length} pieces</span></div></div>
+            <div className="shared-plan-heading"><div><span className="field-kicker">Surface {plan.label}</span><h2>{formatNumber(plan.room_width_mm)} × {formatNumber(plan.room_length_mm)} mm</h2><p>{formatNumber(plan.tile_width_mm)} × {formatNumber(plan.tile_length_mm)} mm tile · {formatNumber(plan.grout_mm)} mm grout · {layout.pattern || "straight"} lay</p></div><div className="shared-plan-metrics"><strong>{summary.orderQuantity ?? "—"}<small>suggested tiles</small></strong><span>{summary.cutPieceCount ?? "—"} cuts · {pieces.length} pieces</span></div></div>
             <SharedPlanDrawing plan={plan} />
           </section>;
         })}

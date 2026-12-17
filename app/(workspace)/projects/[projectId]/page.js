@@ -20,14 +20,14 @@ export default async function ProjectPage({ params }) {
     <main id="main-content" className="workspace-main">
       <Link href="/dashboard" className="back-link">All projects</Link>
       <section className="project-hero">
-        <div><span className="field-kicker">PROJECT / PRIVATE TO YOUR ACCOUNT</span><h1>{project.name}</h1><p>{project.plans.length} saved {project.plans.length === 1 ? "surface plan" : "surface plans"} · created {new Date(project.created_at).toLocaleDateString()}</p></div>
+        <div><span className="field-kicker">Private to your account</span><h1>{project.name}</h1><p>{project.plans.length} saved {project.plans.length === 1 ? "surface plan" : "surface plans"} · created {new Date(project.created_at).toLocaleDateString()}</p></div>
         <div className="project-hero-actions"><Link className="primary-action inline-action" href={`/projects/${project.id}/rooms/new`}>Add surface plan</Link><DeleteResourceButton type="project" projectId={project.id} label={project.name} /></div>
       </section>
 
       <section className="project-takeoff" aria-labelledby="project-takeoff-heading">
-        <div className="detail-heading"><div><span className="field-kicker">PROJECT MATERIALS</span><h2 id="project-takeoff-heading">Consolidated takeoff</h2></div><span className="table-count">{project.materials.length} materials</span></div>
+        <div className="detail-heading"><div><span className="field-kicker">Project materials</span><h2 id="project-takeoff-heading">Consolidated takeoff</h2></div><span className="table-count">{project.materials.length} materials</span></div>
         <p className="takeoff-note">Each room plan represents a separately specified surface. Tile requirements are summed by product, then rounded to cartons once for the project.</p>
-        {project.materials.length ? <div className="takeoff-table-wrap"><table className="takeoff-table"><thead><tr><th>MATERIAL / SURFACES</th><th>FORMAT</th><th>STOCK PLAN</th><th>BUFFERED QTY</th><th>CARTONS</th><th>ORDER QTY</th></tr></thead><tbody>
+        {project.materials.length ? <div className="takeoff-table-wrap"><table className="takeoff-table"><thead><tr><th>Material / surfaces</th><th>Format</th><th>Stock plan</th><th>Buffered qty</th><th>Cartons</th><th>Order qty</th></tr></thead><tbody>
           {project.materials.map((material) => <tr key={material.key}>
             <td><strong>{material.label}</strong><small>{material.surfaces.join(" · ")}</small></td>
             <td>{formatNumber(material.tileWidth)} × {formatNumber(material.tileLength)} mm</td>
@@ -47,15 +47,15 @@ export default async function ProjectPage({ params }) {
           const difference = comparison ? comparison.installer_estimate_tiles - summary.orderQuantity : null;
           return (
             <Link className="room-plan-card" href={`/projects/${project.id}/rooms/${plan.id}`} key={plan.id}>
-              <div className="room-plan-main"><span className="field-kicker">SURFACE / {plan.label}</span><h2>{formatNumber(plan.room_width_mm)} × {formatNumber(plan.room_length_mm)} mm</h2><p>{formatNumber(plan.tile_width_mm)} × {formatNumber(plan.tile_length_mm)} mm tile · {formatNumber(plan.grout_mm)} mm grout · {formatNumber(plan.kerf_mm)} mm kerf</p>{plan.catalog_item && <small className="catalog-project-label">{plan.catalog_item.brand} · {plan.catalog_item.collection_name} · {plan.catalog_item.supplier_code}</small>}</div>
-              <div className="room-plan-metric"><span>SUGGESTED ORDER</span><strong>{summary?.orderQuantity ?? "—"}<small>tiles</small></strong></div>
-              <div className="room-plan-metric"><span>INSTALLER</span><strong>{comparison?.installer_estimate_tiles ?? "—"}<small>{comparison ? "tiles" : "not entered"}</small></strong></div>
-              <div className="room-plan-metric"><span>DIFFERENCE</span><strong className={difference == null ? "" : difference > 0 ? "diff-positive" : difference < 0 ? "diff-negative" : "diff-neutral"}>{difference == null ? "—" : `${difference > 0 ? "+" : ""}${difference}`}<small>tiles</small></strong></div>
+              <div className="room-plan-main"><span className="field-kicker">Surface {plan.label}</span><h2>{formatNumber(plan.room_width_mm)} × {formatNumber(plan.room_length_mm)} mm</h2><p>{formatNumber(plan.tile_width_mm)} × {formatNumber(plan.tile_length_mm)} mm tile · {formatNumber(plan.grout_mm)} mm grout · {formatNumber(plan.kerf_mm)} mm kerf</p>{plan.catalog_item && <small className="catalog-project-label">{plan.catalog_item.brand} · {plan.catalog_item.collection_name} · {plan.catalog_item.supplier_code}</small>}</div>
+              <div className="room-plan-metric"><span>Suggested order</span><strong>{summary?.orderQuantity ?? "—"}<small>tiles</small></strong></div>
+              <div className="room-plan-metric"><span>Installer</span><strong>{comparison?.installer_estimate_tiles ?? "—"}<small>{comparison ? "tiles" : "not entered"}</small></strong></div>
+              <div className="room-plan-metric"><span>Difference</span><strong className={difference == null ? "" : difference > 0 ? "diff-positive" : difference < 0 ? "diff-negative" : "diff-neutral"}>{difference == null ? "—" : `${difference > 0 ? "+" : ""}${difference}`}<small>tiles</small></strong></div>
               <span className="room-plan-arrow" aria-hidden="true">Open plan</span>
             </Link>
           );
         })}
-        {!project.plans.length && <div className="empty-projects"><span className="field-kicker">NO ROOM PLANS YET</span><h2>Add the first room</h2><p>Room inputs, algorithm version, and calculation results will be saved together.</p></div>}
+        {!project.plans.length && <div className="empty-projects"><span className="field-kicker">No room plans yet</span><h2>Add the first room</h2><p>Room inputs, algorithm version, and calculation results will be saved together.</p></div>}
       </section>
 
       <ProjectShareControl projectId={project.id} hasActiveShare={(project.project_share_links || []).some((share) => !share.revoked_at)} />

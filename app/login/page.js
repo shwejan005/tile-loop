@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import AuthForm from "../../components/AuthForm.jsx";
 import AppHeader from "../../components/AppHeader.jsx";
+import AuthAside from "../../components/AuthAside.jsx";
 import { safeRedirectPath, isSupabaseConfigured } from "../../lib/supabase/config.js";
 import { getAuthContext } from "../../lib/supabase/server.js";
 
@@ -21,8 +22,9 @@ export default async function LoginPage({ searchParams }) {
       <AppHeader />
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <main id="main-content" className="auth-page">
+        <AuthAside />
         <section className="auth-card">
-          <span className="field-kicker">INSTALLER WORKSPACE</span>
+          <span className="field-kicker">Installer workspace</span>
           <h1>Welcome back.</h1>
           <p>Sign in to open your projects and saved room plans.</p>
           <AuthForm mode="login" next={next} initialError={params?.error === "confirmation" ? "The confirmation link expired or could not be verified. Request a new link or sign in." : ""} />
