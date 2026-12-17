@@ -143,20 +143,26 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       setUnsupported(true);
       return undefined;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === "full" ? 2 : 1.5));
+    const deviceRatio = window.devicePixelRatio || 1;
+    let restRatio = Math.min(deviceRatio, tier === "full" ? 1.75 : 1.5);
+    let moveRatio = Math.min(restRatio, 1.1);
+    renderer.setPixelRatio(restRatio);
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    // The scene is static between wall moves, so the shadow map is redrawn only when needed.
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.domElement.setAttribute("role", "img");
     renderer.domElement.setAttribute("aria-label", "Interactive three-dimensional tile layout. Drag to orbit, scroll or pinch to zoom, select a tile for its size.");
     host.appendChild(renderer.domElement);
 
     const project = createProjector(plan);
     const radius = Math.hypot(project.width, project.length) / 2;
-    const anisotropy = Math.min(tier === "full" ? 8 : 4, renderer.capabilities.getMaxAnisotropy());
+    const anisotropy = Math.min(tier === "full" ? 4 : 2, renderer.capabilities.getMaxAnisotropy());
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(STAGE);
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -169,13 +175,13 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const sun = new THREE.DirectionalLight("#FFEBD2", 2.05);
     sun.position.set(-0.55, 0.95, -0.42).normalize().multiplyScalar(radius * 3 + 6);
     sun.castShadow = true;
-    const shadowSize = tier === "full" ? 4096 : 1024;
+    const shadowSize = tier === "full" ? 2048 : 1024;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
     const shadowReach = radius + 1.2;
     Object.assign(sun.shadow.camera, { left: -shadowReach, right: shadowReach, top: shadowReach, bottom: -shadowReach, near: 0.5, far: radius * 6 + 14 });
     sun.shadow.bias = -0.0003;
     sun.shadow.normalBias = 0.015;
-    sun.shadow.radius = tier === "full" ? 9 : 4;
+    sun.shadow.radius = tier === "full" ? 5 : 3;
     scene.add(sun, new THREE.HemisphereLight("#E6EEF0", "#4A4035", 0.5));
 
     // Materials. Textures are drawn once per finish and shared between mounts.
@@ -193,9 +199,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       return finishTextures.get(id);
     };
     // Clear coat only on capable devices; phones get the cheaper standard shader.
-    const tileMaterial = tier === "full"
-      ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1 })
-      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    const tileMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     const groutTexture = canvasTexture(groutCanvas(), { color: true, repeat: 4, anisotropy });
     const groutMaterial = new THREE.MeshStandardMaterial({ map: groutTexture, roughness: 0.96 });
     const sectionMaterial = new THREE.MeshStandardMaterial({ color: SECTION, roughness: 0.9 });
@@ -219,11 +223,6 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       Object.assign(tileMaterial, maps);
       tileMaterial.roughness = 1;
       tileMaterial.normalScale.set(finishPreset.normalScale, finishPreset.normalScale);
-      // Polished finishes get a thin clear coat for a crisp specular sheen.
-      if (tileMaterial.isMeshPhysicalMaterial) {
-        tileMaterial.clearcoat = finishPreset.roughness < 0.3 ? 0.6 : 0;
-        tileMaterial.clearcoatRoughness = 0.08;
-      }
       tileMaterial.needsUpdate = true;
       groutMaterial.color.set(finishPreset.grout);
       jointMaterial.color.set(finishPreset.grout).multiplyScalar(0.9);
@@ -271,12 +270,12 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), groundShadowMaterial);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = SLAB_BOTTOM - 0.002;
-    ground.scale.setScalar(radius * 10 + 20);
+    ground.scale.setScalar(radius * 4 + 8);
     ground.receiveShadow = true;
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), poolMaterial);
     pool.rotation.x = -Math.PI / 2;
     pool.position.y = SLAB_BOTTOM - 0.004;
-    pool.scale.set(radius * 5 + 4, radius * 4 + 3, 1);
+    pool.scale.set(radius * 4 + 4, radius * 3.2 + 3, 1);
     ground.renderOrder = -1;
     pool.renderOrder = -2;
     scene.add(pool, ground);
@@ -441,9 +440,36 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       return moving;
     };
 
+    // Adaptive quality: drop resolution while moving, and step both ratios down if frames stay slow.
+    let slowFrames = 0;
+    let degraded = false;
+    let ratio = restRatio;
+    const useRatio = (next) => {
+      if (Math.abs(next - ratio) < 0.01) return;
+      ratio = next;
+      renderer.setPixelRatio(next);
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    };
+    const watchFrameTime = (delta) => {
+      if (degraded) return;
+      slowFrames = delta > 30 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+      if (slowFrames < 25) return;
+      degraded = true;
+      restRatio = Math.min(restRatio, 1);
+      moveRatio = Math.min(moveRatio, 0.75);
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      renderer.shadowMap.needsUpdate = true;
+    };
+    let previousFrame = 0;
+    let wasActive = false;
+
     const tick = (now) => {
       frame = 0;
       const dt = Math.min(0.05, (now - lastTime) / 1000);
+      if (wasActive && previousFrame) watchFrameTime(now - previousFrame);
+      previousFrame = now;
       lastTime = now;
       let active = false;
       if (tween && now >= tween.start) {
@@ -459,12 +485,18 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       controls.enabled = !tween;
       if (controls.update()) active = true;
       fitDepthRange();
-      if (updateWalls(dt)) active = true;
+      if (updateWalls(dt)) {
+        active = true;
+        renderer.shadowMap.needsUpdate = true;
+      }
       if (active || dirty) {
+        useRatio(active ? moveRatio : restRatio);
         draw();
         dirty = false;
       }
+      wasActive = active;
       if (active && visible) frame = requestAnimationFrame(tick);
+      else previousFrame = 0;
     };
     function requestRender() {
       dirty = true;
