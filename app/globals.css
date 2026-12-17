@@ -793,7 +793,7 @@ a { color: inherit; text-decoration: none; }
 .model-topbar h2 { font-size: 19px; }
 .model-viewport { min-height: 470px; }
 .model-actions { flex-wrap: wrap; gap: 7px; }
-.text-button { min-height: 34px; padding: 0 11px; border: 1px solid #d8dfdc; background: #fff; color: #374548; font-size: 10px; font-weight: 650; }
+.text-button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 11px; border: 1px solid #d8dfdc; background: #fff; color: #374548; font-size: 10px; font-weight: 650; }
 .text-button:hover:not(:disabled) { border-color: #98c9c6; background: #f3f8f6; color: #155e62; }
 .text-button:disabled { opacity: .45; }
 .model-view-switch { padding: 3px; border: 1px solid #e0e5e2; background: #f5f7f5; }
