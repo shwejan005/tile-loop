@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <div className="app-shell">
       <AppHeader />
       <main className="privacy-page">
-        <span className="field-kicker">TILELOOP / PRIVACY</span>
+        <span className="field-kicker">Privacy</span>
         <h1>Privacy and data use</h1>
         <p>TileLoop uses Supabase Auth to manage account email and sign-in credentials. Room measurements, project labels, calculation snapshots, and installer estimates are stored in the configured Supabase project and are private to the account that created them.</p>
         <h2>How data is used</h2>

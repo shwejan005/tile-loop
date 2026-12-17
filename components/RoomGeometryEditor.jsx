@@ -66,12 +66,12 @@ function RoomPreview({ geometry, widthMm, lengthMm }) {
 
   return (
     <svg className="room-geometry-preview" viewBox="0 0 320 180" role="img" aria-label="Two-dimensional room geometry preview">
-      <rect width="320" height="180" fill="#10181b" rx="8" />
+      <rect width="320" height="180" fill="#0C2426" rx="8" />
       {zones.map((zone) => <g key={zone.id}>
-        <polygon points={pointList(zone.boundary)} fill="#dcebed" stroke="#00c8d8" strokeWidth="2" />
-        {(zone.obstacles || []).map((item) => <polygon key={item.id} points={pointList(item.boundary)} fill="#ec8c62" stroke="#10181b" strokeWidth="1.5" />)}
-        {(zone.openings || []).map((item) => <polygon key={item.id} points={pointList(item.boundary)} fill="#10181b" stroke="#00c8d8" strokeDasharray="3 2" strokeWidth="1.5" />)}
-        {(zone.accessPoints || []).map((item) => <line key={item.id} x1={offsetX + item.segment[0][0] * scale} y1={offsetY + item.segment[0][1] * scale} x2={offsetX + item.segment[1][0] * scale} y2={offsetY + item.segment[1][1] * scale} stroke="#f8c55a" strokeWidth="4" />)}
+        <polygon points={pointList(zone.boundary)} fill="#E4EBE7" stroke="#8ED1B8" strokeWidth="2" />
+        {(zone.obstacles || []).map((item) => <polygon key={item.id} points={pointList(item.boundary)} fill="#E8A25C" stroke="#0C2426" strokeWidth="1.5" />)}
+        {(zone.openings || []).map((item) => <polygon key={item.id} points={pointList(item.boundary)} fill="#0C2426" stroke="#8ED1B8" strokeDasharray="3 2" strokeWidth="1.5" />)}
+        {(zone.accessPoints || []).map((item) => <line key={item.id} x1={offsetX + item.segment[0][0] * scale} y1={offsetY + item.segment[0][1] * scale} x2={offsetX + item.segment[1][0] * scale} y2={offsetY + item.segment[1][1] * scale} stroke="#F2D7A0" strokeWidth="4" />)}
       </g>)}
     </svg>
   );
@@ -394,7 +394,7 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
         <span className="geometry-disclosure-action">Edit geometry</span>
       </summary>
       <div className="geometry-editor-content">
-      <label className="input-label" htmlFor="room-shape-mode">Room outline <span>PLANNER SUPPORTS POLYGONS</span></label>
+      <label className="input-label" htmlFor="room-shape-mode">Room outline <span>Any polygon</span></label>
       <select id="room-shape-mode" className="text-control" value={mode} onChange={(event) => chooseMode(event.target.value)}>
         <option value="rectangle">Rectangle</option>
         <option value="l-shape">L-shaped room</option>
@@ -409,14 +409,14 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
 
       {mode === "custom" && <div className="geometry-custom-outline">
         <div className="geometry-trace">
-          <label className="input-label" htmlFor="floor-plan-image">Trace from floor-plan image <span>PNG / JPG / WEBP · MAX 10 MB</span></label>
+          <label className="input-label" htmlFor="floor-plan-image">Trace from floor-plan image <span>PNG, JPG or WebP, up to 10 MB</span></label>
           <input id="floor-plan-image" className="geometry-file-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={selectTraceImage} />
           {traceImageUrl && traceImageBounds && <>
             <svg ref={traceSvgRef} className={`geometry-trace-canvas ${traceActive ? "is-tracing" : ""}`} viewBox="0 0 400 260" preserveAspectRatio="none" role="img" aria-label="Floor plan image. Click room boundary points in order while tracing is active." onPointerDown={addTracePoint}>
-              <rect width="400" height="260" fill="#172226" />
+              <rect width="400" height="260" fill="#0C2426" />
               <image href={traceImageUrl} x={traceImageBounds.x} y={traceImageBounds.y} width={traceImageBounds.width} height={traceImageBounds.height} />
-              {tracePoints.length > 1 && <polyline points={tracePoints.map((point) => `${traceImageBounds.x + point.x * traceImageBounds.width},${traceImageBounds.y + point.y * traceImageBounds.height}`).join(" ")} fill={tracePoints.length > 2 ? "rgba(0, 200, 220, .13)" : "none"} stroke="#00c8d8" strokeWidth="2" />}
-              {tracePoints.map((point, index) => <circle key={index} cx={traceImageBounds.x + point.x * traceImageBounds.width} cy={traceImageBounds.y + point.y * traceImageBounds.height} r="3" fill="#00c8d8" stroke="#fff" strokeWidth="1" />)}
+              {tracePoints.length > 1 && <polyline points={tracePoints.map((point) => `${traceImageBounds.x + point.x * traceImageBounds.width},${traceImageBounds.y + point.y * traceImageBounds.height}`).join(" ")} fill={tracePoints.length > 2 ? "rgba(0, 200, 220, .13)" : "none"} stroke="#8ED1B8" strokeWidth="2" />}
+              {tracePoints.map((point, index) => <circle key={index} cx={traceImageBounds.x + point.x * traceImageBounds.width} cy={traceImageBounds.y + point.y * traceImageBounds.height} r="3" fill="#8ED1B8" stroke="#fff" strokeWidth="1" />)}
             </svg>
             <div className="geometry-trace-actions">
               <button className="geometry-action" type="button" onClick={() => { setTracePoints([]); setTraceActive(true); setEditorError(""); }}>Trace room outline</button>
@@ -433,13 +433,13 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
           </>}
         </div>
         <div className="geometry-trace">
-          <label className="input-label" htmlFor="wall-walk">Walk the walls with a laser measure <span>RIGHT-ANGLED ROOMS</span></label>
+          <label className="input-label" htmlFor="wall-walk">Walk the walls with a laser measure <span>Right-angled rooms</span></label>
           <textarea id="wall-walk" className="text-control geometry-points" value={wallWalk} onChange={(event) => setWallWalk(event.target.value)} placeholder="4000 R 3000 R 1500 R 1000 L 2500 R 2000" />
           <button className="geometry-action" type="button" onClick={applyWallWalk} disabled={!wallWalk.trim()}>Build outline from walls</button>
           <small className="geometry-trace-note">Stand in a corner and enter each wall length in mm, with R or L for the turn to the next wall. The last wall must end where the first began (within 20 mm).</small>
         </div>
         <div className="geometry-trace">
-          <label className="input-label" htmlFor="dxf-file">Import a DXF floor plan <span>ASCII DXF · MAX 20 MB</span></label>
+          <label className="input-label" htmlFor="dxf-file">Import a DXF floor plan <span>Ascii dxf · max 20 mb</span></label>
           <input id="dxf-file" className="geometry-file-input" type="file" accept=".dxf" onChange={selectDxf} />
           {dxfResult?.error && <p className="geometry-error" role="alert">{dxfResult.error}</p>}
           {dxfResult?.loops && <>
@@ -472,7 +472,7 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
           {activeGeometry.zones.map((zone, index) => <div className="geometry-zone-row" key={zone.id}><span>Area {index + 1}</span><small>{zone.boundary.length} boundary points</small>{activeGeometry.zones.length > 1 && <button type="button" aria-label={`Remove area ${index + 1}`} onClick={() => removeArea(zone.id)}>Remove</button>}</div>)}
         </div>
         <div className="geometry-add-area">
-          <span className="field-kicker">ADD RECTANGULAR AREA</span>
+          <span className="field-kicker">Add a rectangular area</span>
           <div className="input-row geometry-input-row">
             <label className="input-unit"><span>X offset</span><div><input aria-label="New area X offset mm" type="number" value={zoneX} onChange={(event) => setZoneX(event.target.value)} /><b>mm</b></div></label>
             <label className="input-unit"><span>Y offset</span><div><input aria-label="New area Y offset mm" type="number" value={zoneY} onChange={(event) => setZoneY(event.target.value)} /><b>mm</b></div></label>
@@ -506,7 +506,7 @@ export default function RoomGeometryEditor({ geometry, widthMm, lengthMm, onChan
           </div>)}
 
           <div className="geometry-doorway-controls">
-            <span className="field-kicker">WALL ACCESS / DOORWAYS</span>
+            <span className="field-kicker">Doorways and wall access</span>
             <label className="input-label" htmlFor="door-edge">Boundary edge</label>
             <select id="door-edge" className="text-control" value={doorEdge} onChange={(event) => setDoorEdge(event.target.value)}>
               {availableEdges.map((edge) => <option key={edge.index} value={edge.index}>Edge {edge.index + 1} · {Math.round(edge.length)} mm</option>)}
