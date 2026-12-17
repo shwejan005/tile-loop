@@ -15,11 +15,11 @@ export default async function AccountPage() {
 
   return (
     <main id="main-content" className="workspace-main account-page">
-      <span className="field-kicker">ACCOUNT / PRIVATE WORKSPACE</span>
+      <span className="field-kicker">Private workspace</span>
       <h1>Account settings</h1>
-      <section className="account-panel"><div><span className="field-kicker">SIGNED IN AS</span><strong>{auth.claims.email}</strong></div><Link href="/forgot-password">Reset password</Link></section>
-      <section className="account-panel"><div><span className="field-kicker">DATA PORTABILITY</span><h2>Download your data</h2><p>Export projects, room inputs, saved calculation results, installer comparisons, and installation outcomes as JSON.</p></div><a className="primary-action" href="/api/export">Download account data</a><AccountBackupImport /></section>
-      <section className="account-panel account-delete-panel"><div><span className="field-kicker">PERMANENT ACTION</span><h2>Delete account</h2><p>All project data is owned by this account and will be deleted with it.</p></div><DeleteAccountForm /></section>
+      <section className="account-panel"><div><span className="field-kicker">Signed in as</span><strong>{auth.claims.email}</strong></div><Link href="/forgot-password">Reset password</Link></section>
+      <section className="account-panel"><div><span className="field-kicker">Your data</span><h2>Download your data</h2><p>Export projects, room inputs, saved calculation results, installer comparisons, and installation outcomes as JSON.</p></div><a className="primary-action" href="/api/export">Download account data</a><AccountBackupImport /></section>
+      <section className="account-panel account-delete-panel"><div><span className="field-kicker">Permanent</span><h2>Delete account</h2><p>All project data is owned by this account and will be deleted with it.</p></div><DeleteAccountForm /></section>
       <p className="account-privacy-note">Read the <Link href="/privacy">privacy and data-use notice</Link>.</p>
     </main>
   );

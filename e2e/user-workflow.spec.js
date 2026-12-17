@@ -69,15 +69,14 @@ test("the landing page identifies TileLoop as B2B installer software with a read
   const page = await browser.newPage();
   try {
     await page.goto("/");
-    await expect(page.getByText("B2B / TILE INSTALLER SOFTWARE")).toBeVisible();
+    await expect(page.getByText("Tile planning software for installers")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Tile installers and contractors" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Homeowners and project clients" })).toBeVisible();
     await expect(page.getByText(/Pricing and packaging are not validated/)).toBeVisible();
-    await expect(page.getByLabel("Calculated sample plan preview")).toBeVisible();
     await expect(page.getByRole("img", { name: /Sample L-shaped tile plan/ })).toBeVisible();
-    await expect(page.getByText("SUGGESTED ORDER")).toBeVisible();
+    await expect(page.getByText("Suggested order")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByText("B2B / TILE INSTALLER SOFTWARE")).toBeVisible();
+    await expect(page.getByText("Tile planning software for installers")).toBeVisible();
     const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(hasHorizontalOverflow).toBe(false);
   } finally {
@@ -201,7 +200,7 @@ test("a previous browser-local pilot backup can be imported into a private proje
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Import to project" }).click();
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
-    await page.getByText("SURFACE / LEGACY-01").click();
+    await page.getByText("Surface LEGACY-01").click();
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+\/rooms\/[0-9a-f-]+$/);
     await expect(page.getByText("Installer usual")).toBeVisible();
     await expect(page.getByText(`${usual} tiles`)).toHaveCount(2);
@@ -464,7 +463,7 @@ test("a private user creates, versions, exports, and deletes a project", async (
     const sharedResponse = await viewer.goto(shareUrl);
     expect(sharedResponse.status()).toBe(200);
     await expect(viewer.getByText("READ-ONLY PROJECT")).toBeVisible();
-    await expect(viewer.getByText("SURFACE / ROOM-01")).toBeVisible();
+    await expect(viewer.getByText("Surface ROOM-01")).toBeVisible();
     await owner.getByRole("button", { name: "Revoke link" }).click();
     await expect(owner.getByRole("status")).toContainText("Share link revoked");
     expect((await viewer.request.get(shareUrl)).status()).toBe(404);

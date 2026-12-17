@@ -90,7 +90,7 @@ export default function LegacyPilotImport() {
 
   return (
     <section id="legacy-import" className="legacy-import-panel">
-      <div><span className="field-kicker">DATA MIGRATION</span><h2>Bring in earlier pilot records</h2><p>Import an earlier browser-local pilot log or its JSON backup into a new private project. Illustrative demo rows are never imported as installer results.</p></div>
+      <div><span className="field-kicker">Data migration</span><h2>Bring in earlier pilot records</h2><p>Import an earlier browser-local pilot log or its JSON backup into a new private project. Illustrative demo rows are never imported as installer results.</p></div>
       <div className="legacy-import-actions">
         <span className="legacy-import-count">{entries.length ? `${entries.length} records ready` : "No local records detected"}</span>
         <input ref={fileInputRef} className="visually-hidden" type="file" accept="application/json,.json" onChange={readBackup} aria-label="Choose an earlier TileLoop JSON backup" />
