@@ -20,7 +20,7 @@ export default function AppHeader({ email = "" }) {
         <nav className="account-nav" aria-label="Account navigation">
           <a href="/field">Field planner</a>
           <Link href="/login">Sign in</Link>
-          <Link className="header-button" href="/signup">Create installer account</Link>
+          <Link className="header-button" href="/signup">Create <span className="hide-narrow">installer </span>account</Link>
         </nav>
       )}
     </header>
