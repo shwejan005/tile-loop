@@ -364,20 +364,18 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
         <header className="planner-header">
           <div>
             <h1>{localMode ? "Device plan" : demoMode ? "Plan a sample room" : roomPlanId ? "Edit room plan" : "New room plan"}</h1>
-            <p>{localMode ? "This plan is stored only on this device and saves as you type. It works without a connection. Export the PDF to keep a copy." : demoMode ? "Explore room geometry, patterns, cut shapes, offcuts, and carton rounding with sample data. Nothing in this demo is saved." : "Work through the four steps on the left. The plan and estimate on the right update as you type."}</p>
+            <p>{localMode ? "This plan is stored only on this device and saves as you type. It works without a connection. Export the PDF to keep a copy." : demoMode ? "Try the four planning steps on a sample room. The plan and estimate update as you change any value." : "Work through the four steps on the left. The plan and estimate on the right update as you type."}</p>
           </div>
           <button type="button" className="tour-button" data-tour="tour" onClick={tour.start}>Take the tour</button>
         </header>
 
         <section id="planner" className="planner-grid">
           <aside className="control-panel">
-            <div className="panel-title-row"><h2>Plan this surface</h2></div>
-            <div className="editor-toolbar">
+            <div className="editor-toolbar" aria-label="Plan tools">
               <div className="history-buttons" role="group" aria-label="Edit history"><button type="button" onClick={() => { dispatchForm({ type: "undo" }); setSelectedPiece(null); }} disabled={!formHistory.past.length} aria-keyshortcuts="Control+Z Meta+Z">Undo</button><button type="button" onClick={() => { dispatchForm({ type: "redo" }); setSelectedPiece(null); }} disabled={!formHistory.future.length} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">Redo</button></div>
               <button className="text-button reset-button" type="button" onClick={() => { const originalProduct = catalogItems.find((item) => item.id === initialCatalogItemId); setForm(startingForm); setInstallerEstimate(initialInstallerEstimate); setInstallerNote(""); setSelectedPiece(null); setCatalogItemId(initialCatalogItemId || ""); setCatalogSearch(originalProduct ? catalogLabel(originalProduct) : ""); setSaveMessage(""); }}>Reset inputs</button>
               <UnitPicker unit={unit} onChange={changeUnit} />
             </div>
-            <p className="microcopy">Room and tile sizes use the unit above. Feet and inches can be typed as 12' 6". Grout and kerf stay in millimetres.</p>
             {pendingDraft && <div className="draft-banner" role="status"><p><strong>Unsaved changes found on this device</strong> from {formatTime(pendingDraft.savedAt)}.</p><div><button type="button" className="save-plan-button" onClick={restoreDraft}>Restore them</button><button type="button" className="text-button" onClick={discardDraft}>Discard</button></div></div>}
             {storageError && <p className="field-error" role="alert">{storageError}</p>}
 
@@ -392,6 +390,7 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
             <div className="step-body" data-tour="inputs">
             <div className="step-heading"><p>Step {step + 1} of {PLAN_STEPS.length}</p><h3>{PLAN_STEPS[step].heading}</h3></div>
             {step === 0 && <>
+            <p className="microcopy step-intro">Sizes use the unit chosen at the top of this panel. Feet and inches can be typed as 12' 6". Grout and kerf are always in millimetres.</p>
             <label className="input-label" htmlFor="plan-id">Room plan ID <span>Up to 24 characters</span></label>
             <input id="plan-id" className="text-control" value={form.planId} maxLength={24} onChange={(event) => updateField("planId", event.target.value)} placeholder="UAE-01" {...errorProps(errors, "planId")} />
             <FieldError id="planId-error" message={errors.planId} />
@@ -504,7 +503,7 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
             <div className="model-topbar"><div><span className="field-kicker">MODEL / {validPlan ? validPlan.planId : "WAITING FOR INPUT"}</span><h2>Room in {modelView === "3d" ? "3D" : "2D"}</h2></div>
               <div className="model-actions"><div className="model-view-switch" role="group" aria-label="Choose plan view"><button type="button" aria-pressed={modelView === "2d"} onClick={() => setModelView("2d")}>2D</button><button type="button" aria-pressed={modelView === "3d"} onClick={() => setModelView("3d")}>3D</button></div></div>
             </div>
-            <div className="model-viewport">
+            <div className="model-viewport" data-lenis-prevent-wheel={modelView === "3d" ? "" : undefined}>
               {validPlan ? modelView === "3d"
                 ? <RoomScene plan={validPlan} selectedPieceNumber={activePiece?.number ?? null} onPieceSelect={onPieceSelect} />
                 : <RoomPlan2D plan={validPlan} selectedPieceNumber={activePiece?.number ?? null} onPieceSelect={onPieceSelect} />
@@ -521,10 +520,10 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
           </section>
 
         <section id="estimate" className="metrics-grid" data-tour="estimate" aria-label="Plan estimate">
-          <article className="metric-card metric-primary"><div className="metric-top"><span>SUGGESTED ORDER</span></div><div className="metric-value">{validPlan ? (validPlan.cartonsToOrder || validPlan.orderQuantity) : "—"}<small>{validPlan?.cartonsToOrder ? "cartons" : "tiles"}</small></div><div className="metric-bottom"><span>{validPlan?.cartonsToOrder ? `${validPlan.tilesToOrder} tiles · ${validPlan.orderQuantity} after buffer` : `includes ${form.reserve}% buffer`}</span><span className="cyan-tag">ESTIMATE</span></div><div className="metric-accent-line" /></article>
-          <article className="metric-card"><div className="metric-top"><span>PRACTICAL STOCK PLAN</span></div><div className="metric-value">{validPlan ? validPlan.stockTiles : "—"}<small>tiles</small></div><div className="metric-bottom"><span>{validPlan ? `${validPlan.fullCount} full · ${validPlan.cutPieces.length} cut pieces` : "—"}</span><span>{validPlan ? `${validPlan.pieces.length} pieces` : ""}</span></div></article>
-          <article className="metric-card"><div className="metric-top"><span>AREA-ONLY LOWER BOUND</span></div><div className="metric-value">{validPlan ? minimumTilesByArea(validPlan) : "—"}<small>tiles</small></div><div className="metric-bottom"><span>Does not include cut or kerf losses</span><span>REFERENCE</span></div></article>
-          <article className="metric-card"><div className="metric-top"><span>PLANNED UTILIZATION</span></div><div className="metric-value">{validPlan?.utilization ? Math.round(validPlan.utilization.utilizationRatio * 1000) / 10 : "—"}<small>% installed</small></div><div className="metric-bottom"><span>{validPlan?.utilization ? `${formatArea(validPlan.utilization.reusableOffcutAreaMm2)} reusable · ${formatArea(validPlan.utilization.unusableWasteAreaMm2)} unusable` : "—"}</span><span>PLAN</span></div></article>
+          <article className="metric-card metric-primary"><div className="metric-top"><span>Suggested order</span></div><div className="metric-value">{validPlan ? (validPlan.cartonsToOrder || validPlan.orderQuantity) : "—"}<small>{validPlan?.cartonsToOrder ? "cartons" : "tiles"}</small></div><div className="metric-bottom"><span>{validPlan?.cartonsToOrder ? `${validPlan.tilesToOrder} tiles · ${validPlan.orderQuantity} after buffer` : `includes ${form.reserve}% buffer`}</span></div><div className="metric-accent-line" /></article>
+          <article className="metric-card"><div className="metric-top"><span>Tiles before buffer</span></div><div className="metric-value">{validPlan ? validPlan.stockTiles : "—"}<small>tiles</small></div><div className="metric-bottom"><span>{validPlan ? `${validPlan.fullCount} full · ${validPlan.cutPieces.length} cut pieces` : "—"}</span><span>{validPlan ? `${validPlan.pieces.length} pieces` : ""}</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Area-only minimum</span></div><div className="metric-value">{validPlan ? minimumTilesByArea(validPlan) : "—"}<small>tiles</small></div><div className="metric-bottom"><span>Does not include cut or kerf losses</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Planned utilization</span></div><div className="metric-value">{validPlan?.utilization ? Math.round(validPlan.utilization.utilizationRatio * 1000) / 10 : "—"}<small>% installed</small></div><div className="metric-bottom"><span>{validPlan?.utilization ? `${formatArea(validPlan.utilization.reusableOffcutAreaMm2)} reusable · ${formatArea(validPlan.utilization.unusableWasteAreaMm2)} unusable` : "—"}</span></div></article>
         </section>
 
         <section className="detail-grid">

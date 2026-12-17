@@ -1,6 +1,7 @@
 import "./globals.css";
 import { League_Spartan } from "next/font/google";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister.jsx";
+import SmoothScroll from "../components/SmoothScroll.jsx";
 
 const leagueSpartan = League_Spartan({
   subsets: ["latin"],
@@ -27,7 +28,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={leagueSpartan.variable} data-scroll-behavior="smooth">
-      <body>{children}<ServiceWorkerRegister /></body>
+      <body>{children}<SmoothScroll /><ServiceWorkerRegister /></body>
     </html>
   );
 }

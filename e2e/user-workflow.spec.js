@@ -89,9 +89,8 @@ test("public demo lets visitors inspect a polygon plan without signing in", asyn
   const page = await browser.newPage();
   try {
     await page.goto("/demo");
-    await expect(page.getByText(/Sample L-shaped room/)).toBeVisible();
-    await expect(page.getByText("B2B INSTALLER WORKFLOW · INTERACTIVE DEMO")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Demo walkthrough" }).getByRole("link", { name: "Layout and cuts" })).toHaveAttribute("href", "#plan-view");
+    await expect(page.getByRole("note")).toContainText("nothing you change here is saved");
+    await expect(page.getByRole("list", { name: "Planning steps" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Room in 2D/ })).toBeVisible();
     await expect(page.locator(".geometry-editor")).not.toHaveAttribute("open", "");
     await expect(page.locator(".geometry-editor > summary")).toContainText("1 obstacle");
