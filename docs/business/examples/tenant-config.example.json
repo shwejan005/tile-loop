@@ -1,0 +1,14 @@
+{
+  "placeholder": true,
+  "name": "Example Tile Showroom (placeholder)",
+  "slug": "example-showroom",
+  "type": "dealer",
+  "ownerEmail": "owner@example.invalid",
+  "businessEnabled": true,
+  "settings": {
+    "quoteValidityDays": 7,
+    "whatsappNumber": "+971500000000",
+    "deliveryArea": "Placeholder: set with the seller",
+    "supportContact": "Placeholder: named support contact"
+  }
+}
