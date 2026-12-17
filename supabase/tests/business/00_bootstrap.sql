@@ -19,9 +19,12 @@ create table auth.users (
   email_confirmed_at timestamptz
 );
 
--- Supabase reads the caller from the request.jwt.claim.sub setting.
+-- Supabase reads the caller from request.jwt.claim.sub, or from the JSON request.jwt.claims PostgREST sets.
 create or replace function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+  )::uuid
 $$;
 
 grant usage on schema auth to anon, authenticated, service_role;

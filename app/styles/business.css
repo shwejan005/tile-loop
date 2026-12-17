@@ -1,0 +1,38 @@
+/* TileLoop Business: reuses the workspace tokens, adds only what the seller screens need. */
+.business-shell { padding-bottom: 24px; }
+.business-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 0; border-bottom: 1px solid var(--grout); }
+.business-org { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.business-org strong { font-size: var(--step-1); font-weight: 600; }
+.business-role { padding: 2px 10px; border-radius: var(--r-pill); background: var(--celadon-soft); color: var(--celadon-ink); font-size: 12px; font-weight: 500; }
+.business-nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-left: auto; }
+.business-nav a { padding: 6px 2px; color: var(--text-2); font-size: 15px; font-weight: 500; border-bottom: 2px solid transparent; }
+.business-nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--celadon-deep); }
+.business-switch { display: flex; align-items: center; gap: 8px; }
+.business-switch select { min-height: 36px; }
+.business-panel { margin-top: 28px; padding: 24px; border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--paper); }
+.business-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.business-panel h2 { margin: 4px 0 0; font-size: var(--step-2); font-weight: 600; letter-spacing: -.01em; }
+.business-note { margin: 10px 0 0; max-width: 46rem; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+.business-checklist { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.business-checklist li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: var(--r-md); background: var(--lamp-soft); font-size: 15px; }
+.business-checklist a { color: var(--celadon-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.business-form { display: grid; gap: 18px; max-width: 40rem; margin-top: 20px; }
+.business-form fieldset { display: grid; gap: 18px; margin: 0; padding: 0; border: 0; }
+.business-form-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); max-width: none; }
+.business-span { grid-column: 1 / -1; }
+.business-field { display: grid; align-content: start; gap: 6px; }
+.business-field label { font-size: 14px; font-weight: 500; }
+.business-field small { color: var(--text-3); font-size: 13px; line-height: 1.45; }
+.business-field .text-control, .business-form textarea.text-control { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--grout-strong); border-radius: var(--r-sm); background: var(--white); color: var(--text); font: inherit; font-size: 16px; }
+.business-form textarea.text-control { min-height: 120px; resize: vertical; }
+.business-error { color: var(--danger); }
+.business-check { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.45; }
+.business-check input { margin-top: 4px; }
+.business-form [disabled] { opacity: .7; }
+@media (max-width: 720px) {
+  .business-nav { margin-left: 0; width: 100%; }
+}
+@media (max-width: 520px) {
+  /* Room for the Business link in the header on phones. */
+  .account-nav > .nav-hide-phone { display: none; }
+}
