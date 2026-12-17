@@ -11,7 +11,7 @@ export default function ErrorPage({ error, reset }) {
   return (
     <main className="error-page">
       <section>
-        <span className="field-kicker">TILELOOP / RECOVERY</span>
+        <span className="field-kicker">Something went wrong</span>
         <h1>That didn’t go to plan.</h1>
         <p>The page hit an unexpected problem. Saved projects are stored in your account; retry or return to your workspace.</p>
         <div className="error-actions">

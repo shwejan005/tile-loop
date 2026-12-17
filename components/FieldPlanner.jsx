@@ -47,7 +47,7 @@ export default function FieldPlanner() {
     <main id="main-content" className="field-planner">
       <div className="planner-breadcrumb"><a href="/">Back to home</a><span>Field planner, works offline</span></div>
       <section className="field-intro">
-        <span className="field-kicker">ON SITE, NO SIGNAL NEEDED</span>
+        <span className="field-kicker">Works on site without signal</span>
         <h1>Device plans</h1>
         <p>Plans here are stored only in this browser on this device. They save as you type and work without a connection once this page has loaded. To keep a copy, download the PDF installation plan. Signed-in projects stay the place for plans you want backed up and shared.</p>
         <p className="microcopy">To open this without a browser bar, use your browser's Install or Add to Home Screen option.</p>

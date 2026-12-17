@@ -51,7 +51,7 @@ export default function ProjectShareControl({ projectId, hasActiveShare }) {
 
   return (
     <section className="project-share-control" aria-labelledby="share-project-heading">
-      <div><span className="field-kicker">SECONDARY AUDIENCE · HOMEOWNER / CLIENT</span><h2 id="share-project-heading">Read-only project handoff</h2><p>Share saved surface plans and cut quantities with a homeowner or project client. They can review the work but cannot edit this project.</p></div>
+      <div><span className="field-kicker">For your client</span><h2 id="share-project-heading">Read-only project handoff</h2><p>Share saved surface plans and cut quantities with a homeowner or project client. They can review the work but cannot edit this project.</p></div>
       <div className="project-share-actions">
         <button className="outline-button" type="button" onClick={createLink} disabled={pending}>
           {pending ? "Creating…" : active ? "Replace share link" : "Create read-only link"}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AppHeader from "../../components/AppHeader.jsx";
+import AuthAside from "../../components/AuthAside.jsx";
 
 export const metadata = { title: "Connect your account service" };
 
@@ -9,8 +10,9 @@ export default function SetupPage() {
       <AppHeader />
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <main id="main-content" className="auth-page">
+        <AuthAside line={"Accounts and saved plans need a Supabase project. The demo and field planner work without one."} />
         <section className="auth-card setup-card">
-          <span className="field-kicker">TILELOOP / CONFIGURATION</span>
+          <span className="field-kicker">Setup</span>
           <h1>Connect the account service</h1>
           <p>This deployment needs a Supabase project before accounts or saved plans can be used.</p>
           <ol>
