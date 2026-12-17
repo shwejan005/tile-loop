@@ -2,6 +2,7 @@ import "./globals.css";
 import "./styles/landing.css";
 import "./styles/planner.css";
 import "./styles/workspace.css";
+import "./styles/lite.css";
 import { Geist, Instrument_Serif } from "next/font/google";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister.jsx";
 import SmoothScroll from "../components/SmoothScroll.jsx";
@@ -23,6 +24,12 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-instrument-serif",
 });
 
+// Runs before first paint. Adds `js-ready` (scripts run, so scroll reveals can
+// start hidden) and `perf-lite` on phones and weaker devices, where the CSS drops
+// the costly effects: blurs, blend-mode grain, per-tile and scroll-driven motion.
+// The weak-device half of the test matches sceneTier() in lib/device-tier.js.
+const DEVICE_SCRIPT = `(function(d){var c=d.documentElement.classList;c.add('js-ready');try{var n=navigator,m=function(q){return matchMedia(q).matches},lite=(n.connection&&n.connection.saveData)||(n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||(m('(pointer: coarse)')&&m('(max-width: 900px)'));if(lite)c.add('perf-lite')}catch(e){}})(document)`;
+
 export const metadata = {
   title: {
     default: "TileLoop — tile cut planner",
@@ -42,8 +49,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${geist.variable} ${instrumentSerif.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* Marks that scripts run, so scroll reveals can start hidden without a flash. */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js-ready')" }} />
+        <script dangerouslySetInnerHTML={{ __html: DEVICE_SCRIPT }} />
       </head>
       <body>{children}<SmoothScroll /><ServiceWorkerRegister /></body>
     </html>

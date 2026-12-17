@@ -276,8 +276,8 @@ html:not(.js-ready) .reveal { opacity: 1; transform: none; }
 ::view-transition-group(site-header) { animation: none; }
 ::view-transition-old(.page-exit), ::view-transition-old(root) { animation: 180ms var(--ease-in-out) both page-out; }
 ::view-transition-new(.page-enter), ::view-transition-new(root) { animation: 520ms var(--ease-out) 60ms both page-in; }
-@keyframes page-out { to { opacity: 0; filter: blur(4px); transform: translateY(-8px); } }
-@keyframes page-in { from { opacity: 0; filter: blur(6px); transform: translateY(14px); } }
+@keyframes page-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
 
 html.has-smooth-scroll { scroll-padding-top: 88px; }
 
