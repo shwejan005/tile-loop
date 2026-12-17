@@ -268,17 +268,23 @@ export function groutCanvas() {
 
 /** A soft fall-off used for contact shading at wall bases and the stage light pool. */
 export function gradientTexture(kind) {
-  const canvas = makeCanvas(kind === "radial" ? 256 : 4);
-  if (kind === "radial") canvas.height = 256;
-  else canvas.height = 128;
+  const radial = kind === "radial";
+  const canvas = makeCanvas(radial ? 256 : 4);
+  canvas.height = radial ? 256 : 128;
   const context = canvas.getContext("2d");
-  const gradient = kind === "radial"
+  const gradient = radial
     ? context.createRadialGradient(128, 128, 0, 128, 128, 128)
     : context.createLinearGradient(0, canvas.height, 0, 0);
-  if (kind === "radial") {
+  if (radial) {
     gradient.addColorStop(0, "rgba(255,255,255,1)");
     gradient.addColorStop(0.45, "rgba(255,255,255,.42)");
     gradient.addColorStop(1, "rgba(255,255,255,0)");
+  } else if (kind === "wall") {
+    // Stop 0 is the wall base (uv.y = 0): a touch of occlusion there, brighter toward the top.
+    gradient.addColorStop(0, "rgb(206,206,206)");
+    gradient.addColorStop(0.1, "rgb(224,224,224)");
+    gradient.addColorStop(0.45, "rgb(244,244,244)");
+    gradient.addColorStop(1, "rgb(255,255,255)");
   } else {
     // v = 0 at the wall, v = 1 toward the room.
     gradient.addColorStop(0, "rgba(0,0,0,1)");

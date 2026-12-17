@@ -12,8 +12,9 @@ import { DEFAULT_FINISH, FINISHES, canvasTexture, finishById, finishCanvases, gr
 import styles from "./RoomScene.module.css";
 
 const STAGE = "#0C2426";
-const SECTION = "#1C4245";
-const PLASTER = "#ECE8E1";
+const SECTION = "#163A3C";
+const WALL_CAP = "#C6C2B8";
+const PLASTER = "#E6E2DA";
 const CUT_TINT = new THREE.Color("#8ED1B8");
 const NARROW_TINT = new THREE.Color("#E8A25C");
 const SELECT = new THREE.Color("#F2D7A0");
@@ -146,7 +147,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.setAttribute("role", "img");
@@ -161,21 +162,21 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
     scene.environment = environment;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.62;
     pmrem.dispose();
 
     // Light: warm late-afternoon sun, a cool sky fill, and image-based reflections.
-    const sun = new THREE.DirectionalLight("#FFE9CF", 2.1);
+    const sun = new THREE.DirectionalLight("#FFEBD2", 2.05);
     sun.position.set(-0.55, 0.95, -0.42).normalize().multiplyScalar(radius * 3 + 6);
     sun.castShadow = true;
-    const shadowSize = tier === "full" ? 2048 : 1024;
+    const shadowSize = tier === "full" ? 4096 : 1024;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
     const shadowReach = radius + 1.2;
     Object.assign(sun.shadow.camera, { left: -shadowReach, right: shadowReach, top: shadowReach, bottom: -shadowReach, near: 0.5, far: radius * 6 + 14 });
     sun.shadow.bias = -0.0003;
     sun.shadow.normalBias = 0.015;
-    sun.shadow.radius = tier === "full" ? 5 : 3;
-    scene.add(sun, new THREE.HemisphereLight("#DCEBF0", "#3A3128", 0.55));
+    sun.shadow.radius = tier === "full" ? 9 : 4;
+    scene.add(sun, new THREE.HemisphereLight("#E6EEF0", "#4A4035", 0.5));
 
     // Materials. Textures are drawn once per finish and shared between mounts.
     const textureSize = tier === "full" ? 1024 : 512;
@@ -198,14 +199,16 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const groutTexture = canvasTexture(groutCanvas(), { color: true, repeat: 4, anisotropy });
     const groutMaterial = new THREE.MeshStandardMaterial({ map: groutTexture, roughness: 0.96 });
     const sectionMaterial = new THREE.MeshStandardMaterial({ color: SECTION, roughness: 0.9 });
-    const plasterMaterial = new THREE.MeshStandardMaterial({ color: PLASTER, roughness: 0.92 });
+    const wallGradient = gradientTexture("wall");
+    const plasterMaterial = new THREE.MeshStandardMaterial({ color: PLASTER, roughness: 0.94, map: wallGradient });
+    const capMaterial = new THREE.MeshStandardMaterial({ color: WALL_CAP, roughness: 0.9 });
     const skirtingMaterial = new THREE.MeshStandardMaterial({ color: "#F4F2EE", roughness: 0.45 });
-    const jointMaterial = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false });
+    const jointMaterial = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false });
     const shadeTexture = gradientTexture("linear");
     const shadeMaterial = new THREE.MeshBasicMaterial({ map: shadeTexture, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const poolTexture = gradientTexture("radial");
     const poolMaterial = new THREE.MeshBasicMaterial({ map: poolTexture, color: "#2A5A5C", transparent: true, opacity: 0.55, depthWrite: false });
-    const groundShadowMaterial = new THREE.ShadowMaterial({ color: "#020a0b", opacity: 0.5, depthWrite: false });
+    const groundShadowMaterial = new THREE.ShadowMaterial({ color: "#020a0b", opacity: 0.32, depthWrite: false });
     const highlightMaterial = new THREE.MeshBasicMaterial({ color: SELECT, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const hoverMaterial = new THREE.MeshBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.14, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const outlineMaterial = new THREE.LineBasicMaterial({ color: SELECT, transparent: true, opacity: 0.95 });
@@ -223,7 +226,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       }
       tileMaterial.needsUpdate = true;
       groutMaterial.color.set(finishPreset.grout);
-      jointMaterial.color.set(finishPreset.grout).multiplyScalar(0.82);
+      jointMaterial.color.set(finishPreset.grout).multiplyScalar(0.9);
     };
 
     // Geometry.
@@ -244,7 +247,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     scene.add(tileMesh, joints, bed, skirting, shade);
     if (shell.voids) scene.add(new THREE.Mesh(shell.voids, sectionMaterial));
 
-    const wallMaterials = [sectionMaterial, plasterMaterial];
+    const wallMaterials = [capMaterial, plasterMaterial];
     const walls = shell.walls.map((wall) => {
       const meshes = wall.parts.map((part) => {
         const mesh = new THREE.Mesh(part.geometry, wallMaterials);
@@ -316,7 +319,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const fitDepthRange = () => {
       const distance = camera.position.distanceTo(controls.target);
       // Hairlines help from afar; up close the modelled joints carry the detail.
-      jointMaterial.opacity = THREE.MathUtils.clamp((distance - 1.2) / 5, 0, 0.5);
+      jointMaterial.opacity = THREE.MathUtils.clamp((distance - 1.2) / 6, 0, 0.3);
       const near = THREE.MathUtils.clamp(distance * 0.04, 0.02, 2);
       const far = distance + radius * 3 + WALL_HEIGHT * 2 + 4;
       if (Math.abs(near - camera.near) > near * 0.02 || Math.abs(far - camera.far) > far * 0.02) {
@@ -351,8 +354,13 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const colors = tiles.geometry.getAttribute("color");
     const applyTints = (showCuts) => {
       const white = new THREE.Color(1, 1, 1);
+      const tint = new THREE.Color();
       for (const record of tiles.records) {
-        const tint = !showCuts || record.piece.full ? white : record.piece.belowMinimumCut ? NARROW_TINT : CUT_TINT;
+        // A few percent of lot-to-lot tone variation, as with real fired tiles.
+        const tone = 0.965 + (((record.piece.number * 2654435761) >>> 0) % 1000) / 1000 * 0.05;
+        if (!showCuts || record.piece.full) tint.copy(white);
+        else tint.copy(record.piece.belowMinimumCut ? NARROW_TINT : CUT_TINT);
+        tint.multiplyScalar(tone);
         for (let index = record.start; index < record.start + record.count; index += 1) colors.setXYZ(index, tint.r, tint.g, tint.b);
       }
       colors.needsUpdate = true;
@@ -574,7 +582,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       for (const maps of finishTextures.values()) for (const texture of Object.values(maps)) texture.dispose();
-      for (const texture of [groutTexture, shadeTexture, poolTexture, environment]) texture.dispose();
+      for (const texture of [groutTexture, shadeTexture, poolTexture, wallGradient, environment]) texture.dispose();
       renderer.dispose();
       if (canvas.parentNode === host) host.removeChild(canvas);
     };
