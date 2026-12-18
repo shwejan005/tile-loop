@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildQuote, hashPlan } from "../lib/business/quote-builder.js";
+import { buildQuote } from "../lib/business/quote-builder.js";
+import { hashPlan } from "../lib/business/plan-hash.js";
 import { QUOTE_TRANSITIONS } from "../lib/business/quote-state.js";
 
 const products = {
@@ -51,7 +52,7 @@ test("loose tiles are priced per tile", () => {
 test("the plan hash changes when a room or product changes, not when key order does", () => {
   const a = buildQuote({ rooms: [{ name: "Hall", productId: "p1", stockTiles: 10 }], products, reservePercent: "10" });
   const b = buildQuote({ rooms: [{ name: "Hall", productId: "p1", stockTiles: 11 }], products, reservePercent: "10" });
-  assert.notEqual(a.planHash, b.planHash);
+  assert.notEqual(hashPlan(a.plan), hashPlan(b.plan));
   assert.equal(hashPlan({ x: 1, y: 2 }), hashPlan({ y: 2, x: 1 }));
 });
 
