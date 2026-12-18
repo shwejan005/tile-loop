@@ -1,0 +1,29 @@
+/* ── Lighter effects for phones and weaker devices ───────────────────────
+   app/layout.js adds `perf-lite` to <html> before first paint on touch
+   screens, data-saver mode, and devices with 4 GB of memory or less or 4
+   cores or fewer. The layout, type and colours are unchanged. What goes is
+   what repaints a lot on a slow GPU: backdrop blur, blend-mode grain,
+   per-tile and scroll-driven motion, and stroke-drawing animations. */
+
+/* Without the blur, the bar needs to be nearly opaque to stay legible over scrolling content. */
+html.perf-lite .topbar { background: color-mix(in srgb, var(--porcelain) 96%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.perf-lite .topbar.is-dark { background: color-mix(in srgb, var(--ink-950) 92%, transparent); }
+html.perf-lite .scene-shell *, html.perf-lite .selection-overlay { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Film grain is a full-section layer blended over everything beneath it. */
+html.perf-lite .lp-hero::after, html.perf-lite .lp-output-wide::after, html.perf-lite .lp-honest::after, html.perf-lite .auth-aside::after, html.perf-lite .error-page::after { display: none; }
+
+/* Hero: the floor is set down once, at its resting angle, and fades in. */
+html.perf-lite .lp-hero-light::after, html.perf-lite .hp-sheen { display: none; }
+html.perf-lite .lp-floor { --tilt: 40deg; --spin: -20deg; --lift: 1.04; animation: none; will-change: auto; }
+html.perf-lite .hero-plan-svg { animation: fade-in-from 900ms var(--ease-out) 150ms both; }
+html.perf-lite .hp-piece { opacity: 1; animation: none; }
+html.perf-lite .hp-dim { stroke-dashoffset: 0; animation: none; }
+@keyframes fade-in-from { from { opacity: 0; } }
+
+/* Step sketches show drawn, instead of tracing themselves in. */
+html.perf-lite .js-ready .lp-step .sf-line, html.perf-lite .js-ready .lp-step .sf-cut { stroke-dashoffset: 0; transition: none; }
+html.perf-lite .js-ready .lp-step .sf-fill, html.perf-lite .js-ready .lp-step .sf-fill-path { opacity: 1; transition: none; }
+
+/* Endless animations that repaint every frame. */
+html.perf-lite .tour-button::before { animation: none; }

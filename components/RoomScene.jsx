@@ -9,6 +9,7 @@ import {
   buildPieceHighlight, buildRoomShell, buildTiles, createPieceIndex, createProjector, pointInMultiPolygon,
 } from "./room-scene/build.js";
 import { DEFAULT_FINISH, FINISHES, canvasTexture, finishById, finishCanvases, gradientTexture, groutCanvas } from "./room-scene/surfaces.js";
+import { sceneTier } from "../lib/device-tier.js";
 import styles from "./RoomScene.module.css";
 
 const STAGE = "#0C2426";
@@ -34,13 +35,6 @@ const PATTERN_LABELS = {
 };
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-
-function deviceTier() {
-  const coarse = window.matchMedia?.("(pointer: coarse)").matches;
-  const small = Math.min(window.screen?.width || 1920, window.innerWidth) < 760;
-  const lowMemory = (navigator.deviceMemory || 8) <= 4;
-  return coarse || small || lowMemory ? "compact" : "full";
-}
 
 const horizontalFov = (fov, aspect) => 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * aspect);
 
@@ -134,18 +128,20 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const host = mountRef.current;
     if (!host || !plan?.pieces?.length) return undefined;
 
-    const tier = deviceTier();
+    const tier = sceneTier();
+    const lite = tier === "lite";
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      // Multisampling is skipped where the screen is dense enough to hide the edges, or the device is weak.
+      renderer = new THREE.WebGLRenderer({ antialias: tier === "full" || (tier === "compact" && (window.devicePixelRatio || 1) < 2), powerPreference: "high-performance" });
     } catch {
       setUnsupported(true);
       return undefined;
     }
     const deviceRatio = window.devicePixelRatio || 1;
-    let restRatio = Math.min(deviceRatio, tier === "full" ? 1.75 : 1.5);
-    let moveRatio = Math.min(restRatio, 1.1);
+    let restRatio = Math.min(deviceRatio, { full: 1.75, compact: 1.25, lite: 1.15 }[tier]);
+    let moveRatio = Math.min(restRatio, lite ? 0.8 : 1.1);
     renderer.setPixelRatio(restRatio);
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -162,7 +158,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
 
     const project = createProjector(plan);
     const radius = Math.hypot(project.width, project.length) / 2;
-    const anisotropy = Math.min(tier === "full" ? 4 : 2, renderer.capabilities.getMaxAnisotropy());
+    const anisotropy = Math.min({ full: 4, compact: 2, lite: 1 }[tier], renderer.capabilities.getMaxAnisotropy());
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(STAGE);
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -175,7 +171,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     const sun = new THREE.DirectionalLight("#FFEBD2", 2.05);
     sun.position.set(-0.55, 0.95, -0.42).normalize().multiplyScalar(radius * 3 + 6);
     sun.castShadow = true;
-    const shadowSize = tier === "full" ? 2048 : 1024;
+    const shadowSize = { full: 2048, compact: 1024, lite: 512 }[tier];
     sun.shadow.mapSize.set(shadowSize, shadowSize);
     const shadowReach = radius + 1.2;
     Object.assign(sun.shadow.camera, { left: -shadowReach, right: shadowReach, top: shadowReach, bottom: -shadowReach, near: 0.5, far: radius * 6 + 14 });
@@ -185,15 +181,18 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
     scene.add(sun, new THREE.HemisphereLight("#E6EEF0", "#4A4035", 0.5));
 
     // Materials. Textures are drawn once per finish and shared between mounts.
-    const textureSize = tier === "full" ? 1024 : 512;
+    const textureSize = { full: 1024, compact: 512, lite: 256 }[tier];
     const finishTextures = new Map();
     const texturesFor = (id) => {
       if (!finishTextures.has(id)) {
         const canvases = finishCanvases(finishById(id), textureSize);
+        // Weak devices keep the colour map only; the roughness and normal maps cost two more texture reads per pixel.
         finishTextures.set(id, {
           map: canvasTexture(canvases.albedo, { color: true, anisotropy }),
-          roughnessMap: canvasTexture(canvases.rough, { anisotropy }),
-          normalMap: canvasTexture(canvases.normal, { anisotropy }),
+          ...(lite ? {} : {
+            roughnessMap: canvasTexture(canvases.rough, { anisotropy }),
+            normalMap: canvasTexture(canvases.normal, { anisotropy }),
+          }),
         });
       }
       return finishTextures.get(id);
@@ -221,7 +220,7 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
       const finishPreset = finishById(id);
       const maps = texturesFor(id);
       Object.assign(tileMaterial, maps);
-      tileMaterial.roughness = 1;
+      tileMaterial.roughness = lite ? 0.55 : 1;
       tileMaterial.normalScale.set(finishPreset.normalScale, finishPreset.normalScale);
       tileMaterial.needsUpdate = true;
       groutMaterial.color.set(finishPreset.grout);

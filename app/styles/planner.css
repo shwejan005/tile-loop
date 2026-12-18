@@ -361,8 +361,9 @@ select.text-control { border: 1px solid var(--grout-strong); background: var(--w
 
 /* ── First-run tour ───────────────────────────────────────────────────── */
 .tour-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
-.tour-dim { position: fixed; inset: 0; background: rgba(8, 27, 29, .55); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: fade-in 300ms var(--ease-out); }
-.tour-spotlight { position: fixed; border-radius: var(--r-lg); box-shadow: 0 0 0 2px var(--lamp), 0 0 0 9999px rgba(8, 27, 29, .55); transition: top 500ms var(--ease-out), left 500ms var(--ease-out), width 500ms var(--ease-out), height 500ms var(--ease-out); }
+.tour-dim { position: fixed; inset: 0; background: rgba(8, 27, 29, .55); animation: fade-in 300ms var(--ease-out); }
+/* Moves by transform, so the tour never triggers layout; the size changes at once. */
+.tour-spotlight { position: fixed; top: 0; left: 0; border-radius: var(--r-lg); box-shadow: 0 0 0 2px var(--lamp), 0 0 0 9999px rgba(8, 27, 29, .55); transition: transform 500ms var(--ease-out); }
 .tour-card { position: fixed; padding: 22px 22px 18px; border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--shadow-3), 0 0 0 1px var(--hairline); pointer-events: auto; outline: none; animation: tour-pop 420ms var(--ease-out); }
 @keyframes tour-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .tour-card .tour-progress { margin: 0; color: var(--celadon-deep); font-size: 13px; font-weight: 500; }
