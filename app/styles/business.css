@@ -36,3 +36,25 @@
   /* Room for the Business link in the header on phones. */
   .account-nav > .nav-hide-phone { display: none; }
 }
+
+/* Quote builder */
+.quote-builder { display: grid; gap: 0; }
+.quote-rooms { display: grid; gap: 10px; margin: 16px 0; }
+.quote-room { display: grid; grid-template-columns: 1.1fr .7fr .7fr 2fr auto; gap: 8px; align-items: center; }
+.quote-room .text-control, .quote-builder .text-control { min-height: 46px; padding: 10px 12px; border: 1px solid var(--grout-strong); border-radius: var(--r-sm); background: var(--white); color: var(--text); font: inherit; font-size: 16px; width: 100%; }
+.quote-search { max-width: 18rem; }
+.quote-inline { display: grid; grid-template-columns: 5.5rem 1fr; gap: 8px; }
+.quote-totals { display: grid; gap: 6px; max-width: 24rem; margin: 18px 0 0 auto; }
+.quote-totals div { display: flex; justify-content: space-between; gap: 16px; }
+.quote-totals dt, .quote-totals dd { margin: 0; }
+.quote-total { padding-top: 8px; border-top: 1px solid var(--grout-strong); font-size: var(--step-1); font-weight: 600; }
+.quote-share { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 16px; }
+@media (max-width: 720px) {
+  .quote-room { grid-template-columns: 1fr 1fr; }
+  .quote-room select, .quote-room input:first-child { grid-column: 1 / -1; }
+  .quote-share { grid-template-columns: 1fr; }
+  .quote-totals { margin-left: 0; max-width: none; }
+}
+.quote-builder .business-form + .business-error, .quote-builder .business-check + * { margin-top: 12px; }
+.quote-builder .header-button { margin-top: 14px; }
+.quote-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
