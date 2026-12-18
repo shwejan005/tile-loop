@@ -97,3 +97,5 @@
 .cq-bar .cq-secondary { grid-column: 1 / -1; min-height: 42px; }
 .cq-bar .cq-link { min-height: 36px; }
 .cq-page { padding-bottom: 190px; }
+
+.business-flag { display: inline-block; padding: 2px 8px; border: 1px solid var(--line, currentColor); border-radius: 999px; font-size: 12px; font-weight: 600; }
