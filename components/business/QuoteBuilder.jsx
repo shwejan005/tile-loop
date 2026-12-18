@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { prepareQuote } from "../../lib/business/quote-input.js";
+import { compareTilesForRoom } from "../../lib/business/recommend.js";
 import { formatMoney } from "../../lib/business/money.js";
 import { sendQuoteAction } from "../../app/actions/quotes.js";
 
@@ -24,6 +25,7 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const [restored, setRestored] = useState(false);
+  const [compare, setCompare] = useState(null);
 
   // Recover an unsent draft after a dropped connection or an accidental refresh. Prices are never stored: only what was typed.
   useEffect(() => {
@@ -112,6 +114,21 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
           ))}
         </div>
         <button type="button" className="text-button" onClick={() => setRooms((current) => [...current, newRoom(current.at(-1)?.productId || "")])}>Add room</button>
+        <div className="quote-compare">
+          {rooms.filter((room) => room.widthM && room.lengthM).map((room, index) => (
+            <button type="button" key={room.id} className="text-button" onClick={() => setCompare({ roomId: room.id, label: room.name || `Room ${index + 1}`, ...compareTilesForRoom({ room, products, settings, assumptions: { ...assumptions, reservePercent: Number(assumptions.reservePercent) } }) })}>Compare tiles for {room.name || `room ${index + 1}`}</button>
+          ))}
+          {compare && (
+            <div className="business-note" role="region" aria-label="Tile comparison">
+              <strong>Your team only: {compare.label}, {compare.considered} tiles compared.</strong> Customers never see this table. It ranks cost and leftover tiles only; it does not rank look or suitability.
+              {[["Lowest cost", compare.lowestCost], ["Least surplus", compare.leastSurplus]].map(([title, list]) => (
+                <div key={title}><h3>{title}</h3>
+                  <ul className="business-checklist">{list.map((row) => (
+                    <li key={row.productId}><span>{row.name} · {row.cartons ? `${row.cartons} cartons` : `${row.purchasedTiles} tiles`} · {money(row.totalMinor)} · {row.surplusTiles} spare tiles</span>
+                      <button type="button" className="text-button" onClick={() => { updateRoom(compare.roomId, { productId: row.productId }); setCompare(null); }}>Use</button></li>))}</ul></div>))}
+            </div>
+          )}
+        </div>
       </section>
 
       <details className="business-panel">
