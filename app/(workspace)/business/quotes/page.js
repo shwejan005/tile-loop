@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getBusinessContext } from "../../../../lib/business/context.js";
 import { getQuotes } from "../../../../lib/data/quotes.js";
@@ -10,6 +11,7 @@ const STATE_LABEL = { sent: "Sent", changes_requested: "Changes requested", supe
 export default async function QuotesPage() {
   const context = await getBusinessContext();
   if (context.status !== "ready") return null;
+  if (!context.canSell) notFound();
   const quotes = await getQuotes();
   return (
     <main id="main-content" className="workspace-main">

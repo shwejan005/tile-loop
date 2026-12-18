@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getBusinessContext } from "../../../../../lib/business/context.js";
 import { getProducts } from "../../../../../lib/data/business.js";
@@ -10,6 +11,7 @@ export const metadata = { title: "New quote" };
 export default async function NewQuotePage() {
   const context = await getBusinessContext();
   if (context.status !== "ready") return null;
+  if (!context.canSell) notFound();
   const rows = await getProducts({ includeFloor: true });
   const products = toBuilderProducts(rows);
   const readiness = quoteReadiness(context.settings, { pricedProducts: Object.keys(products).length });

@@ -15,6 +15,7 @@ export default async function QuotePage({ params }) {
   const { id } = await params;
   const context = await getBusinessContext();
   if (context.status !== "ready") return null;
+  if (!context.canSell) notFound();
   const quote = await getQuote(id);
   if (!quote) notFound();
   const latest = quote.versions[0];
