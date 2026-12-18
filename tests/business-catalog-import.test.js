@@ -113,3 +113,20 @@ test("floor price is carried into the listing record only for staff, and an inve
   assert.equal(result.rows[0].listing.floorPrice, "120");
   assert.ok(result.rows[0].issues.some((entry) => entry.code === "floor-above-price"));
 });
+
+import { formatImportReport, prepareCatalogImport } from "../lib/business/catalog-stage.js";
+import { readFileSync } from "node:fs";
+
+test("the template CSV validates cleanly once the example row is real", () => {
+  const template = readFileSync(new URL("../docs/business/examples/catalog-template.csv", import.meta.url), "utf8");
+  const { validation, args } = prepareCatalogImport({ csvText: template, filename: "catalog-template.csv", rights: RIGHTS });
+  assert.equal(validation.rows[0].status, "passed", formatImportReport(validation));
+  assert.match(args.p_source_sha256, /^[a-f0-9]{64}$/);
+  assert.equal(args.p_rows[0].listing.floorPrice, "80");
+});
+
+test("staging arguments are withheld when the import is blocked", () => {
+  const { args, validation } = prepareCatalogImport({ csvText: csv(GOOD), filename: "x.csv", rights: { confirmed: false } });
+  assert.equal(args, null);
+  assert.match(formatImportReport(validation), /IMPORT BLOCKED/);
+});

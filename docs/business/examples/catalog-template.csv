@@ -1,0 +1,2 @@
+product_code,brand,collection,name,colour,nominal_width_mm,nominal_height_mm,actual_width_mm,actual_height_mm,thickness_mm,pieces_per_carton,coverage_per_carton_m2,surface_finish,intended_use,slip_rating,mixed_format,price,price_unit,currency,list_price,floor_price,stock_quantity,stock_unit,stock_as_of,lot_code,shade,lead_time_days,minimum_order_quantity
+EXAMPLE-001,Example Brand,Example Collection,Example Grey,Grey,600,600,597,597,9,4,1.43,Matt,Floor,,no,96,carton,AED,110,80,100,cartons,2026-12-01,LOT-A,,3,
