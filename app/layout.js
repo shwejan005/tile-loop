@@ -2,6 +2,7 @@ import "./globals.css";
 import "./styles/landing.css";
 import "./styles/planner.css";
 import "./styles/workspace.css";
+import "./styles/business.css";
 import "./styles/lite.css";
 import { Geist, Instrument_Serif } from "next/font/google";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister.jsx";
