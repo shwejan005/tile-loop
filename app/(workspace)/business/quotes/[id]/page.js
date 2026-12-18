@@ -39,7 +39,7 @@ export default async function QuotePage({ params }) {
               <td>{line.basis.unit === "carton" ? `${line.basis.cartons} cartons` : `${line.basis.tiles} tiles`}</td><td>{formatMoney(line.totalMinor, currency)}</td></tr>))}</tbody>
         </table></div>
         {latest.internal?.internal?.belowFloor && <p className="business-error">This version was priced below your floor price on at least one line. Only your team sees this.</p>}
-        {latest.state !== "withdrawn" && <QuoteActions quoteId={quote.id} versionId={latest.id} canWithdraw={["sent", "changes_requested"].includes(latest.state)} />}
+        {latest.state !== "withdrawn" && !quote.customer?.anonymised_at && <QuoteActions quoteId={quote.id} versionId={latest.id} canWithdraw={["sent", "changes_requested"].includes(latest.state)} customerId={quote.customer?.id} canRemoveCustomer={context.isOwner} />}
       </section>
 
       <section className="business-panel">
