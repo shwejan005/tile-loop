@@ -3,7 +3,7 @@ import { getActivity } from "../../../../lib/data/activity.js";
 
 export const metadata = { title: "Activity" };
 
-const USAGE_LABEL = { quote_sent: "Quotes sent", catalog_import: "Catalog imports" };
+const USAGE_LABEL = { quote_sent: "Quotes sent", catalog_published: "Catalog imports published" };
 const when = (value) => new Date(value).toLocaleString("en-AE", { timeZone: "Asia/Dubai", dateStyle: "medium", timeStyle: "short" });
 
 export default async function ActivityPage() {
