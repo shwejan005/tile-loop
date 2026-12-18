@@ -46,7 +46,7 @@ select tl_test.ok((public.get_customer_quote(:'h1') ->> 'state') = 'accepted', '
 reset role;
 select tl_test.ok((select count(*) from public.quote_responses where kind = 'accept') = 1, 'one acceptance is stored');
 select tl_test.ok((select message from public.quote_responses where kind = 'accept') = 'Looks good', 'the message is stored');
-select tl_test.ok((select count(*) from public.quotes where organization_id = :'org_a') = 1 and to_regclass('public.orders') is null and to_regclass('public.reservations') is null, 'acceptance creates no order or reservation objects in Phase 1');
+select tl_test.ok((select count(*) from public.quotes where organization_id = :'org_a') = 1 and (select count(*) from public.orders) = 0 and to_regclass('public.reservations') is null, 'acceptance alone creates no order and there is no stock reservation');
 
 -- Seller sends B's quote (separate tenant): A's link never exposes it.
 select tl_test.as_anon();
