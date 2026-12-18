@@ -94,3 +94,14 @@ export async function withdrawQuoteAction(quoteId) {
   revalidatePath("/business/quotes");
   return { ok: true };
 }
+
+/** Owner-only: remove a customer's name and number. Quotes stay on record without them. */
+export async function anonymiseCustomerAction(customerId) {
+  const id = z.string().uuid().safeParse(customerId);
+  const context = await getBusinessContext();
+  if (!id.success || context.status !== "ready" || !context.isOwner) return { ok: false, error: "Only an organisation owner can do this." };
+  const { error } = await context.auth.supabase.rpc("anonymise_customer", { p_organization_id: context.active.id, p_customer_id: id.data });
+  if (error) return { ok: false, error: "Could not remove the customer." };
+  revalidatePath("/business", "layout");
+  return { ok: true };
+}

@@ -37,6 +37,7 @@ export default async function BusinessLayout({ children }) {
           <NavLink href="/business/quotes/new">New quote</NavLink>
           <NavLink href="/business/products">Products</NavLink>
           <NavLink href="/business/settings">Settings</NavLink>
+          {context.isOwner && <NavLink href="/business/activity">Activity</NavLink>}
         </nav>
         {organisations.length > 1 && (
           <form action={switchOrganisationAction} className="business-switch">
