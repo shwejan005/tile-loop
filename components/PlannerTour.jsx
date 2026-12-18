@@ -44,9 +44,15 @@ export default function PlannerTour({ open, onClose }) {
 
   useEffect(() => { if (open) setIndex(0); }, [open]);
 
+  const frameRef = useRef(0);
   const measure = useCallback(() => {
-    const element = document.querySelector(`[data-tour="${stop.target}"]`);
-    setRect(element ? element.getBoundingClientRect() : null);
+    // Scroll events can fire several times a frame; measure once per frame.
+    if (frameRef.current) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0;
+      const element = document.querySelector(`[data-tour="${stop.target}"]`);
+      setRect(element ? element.getBoundingClientRect() : null);
+    });
   }, [stop.target]);
 
   useLayoutEffect(() => {
@@ -59,6 +65,8 @@ export default function PlannerTour({ open, onClose }) {
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
       window.clearTimeout(timer);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
@@ -95,7 +103,7 @@ export default function PlannerTour({ open, onClose }) {
   return (
     <div className="tour-layer">
       {rect
-        ? <div className="tour-spotlight" style={{ top: rect.top - 6, left: rect.left - 6, width: rect.width + 12, height: rect.height + 12 }} aria-hidden="true" />
+        ? <div className="tour-spotlight" style={{ transform: `translate(${rect.left - 6}px, ${rect.top - 6}px)`, width: rect.width + 12, height: rect.height + 12 }} aria-hidden="true" />
         : <div className="tour-dim" aria-hidden="true" />}
       <div ref={cardRef} className="tour-card" style={cardStyle} role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-body" tabIndex={-1}>
         <p className="tour-progress">Tour, {index + 1} of {STOPS.length}</p>
