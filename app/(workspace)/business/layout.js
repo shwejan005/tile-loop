@@ -35,6 +35,7 @@ export default async function BusinessLayout({ children }) {
           <NavLink href="/business" exact>Overview</NavLink>
           {context.canSell && <NavLink href="/business/quotes" exact>Quotes</NavLink>}
           {context.canSell && <NavLink href="/business/quotes/new">New quote</NavLink>}
+          {context.canSell && <NavLink href="/business/orders">Orders</NavLink>}
           <NavLink href="/business/products">Products</NavLink>
           <NavLink href="/business/stock">Stock</NavLink>
           <NavLink href="/business/settings">Settings</NavLink>
