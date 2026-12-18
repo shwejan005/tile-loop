@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getBusinessContext } from "../../../../../lib/business/context.js";
 import { getQuote } from "../../../../../lib/data/quotes.js";
 import { formatMoney } from "../../../../../lib/business/money.js";
+import { getOrderIdForQuote } from "../../../../../lib/data/orders.js";
+import { CreateOrderButton } from "../../../../../components/business/OrderActions.jsx";
 import QuoteActions from "../../../../../components/business/QuoteActions.jsx";
 
 export const metadata = { title: "Quote" };
@@ -20,6 +22,7 @@ export default async function QuotePage({ params }) {
   if (!quote) notFound();
   const latest = quote.versions[0];
   const currency = context.active.currency;
+  const orderId = latest.state === "accepted" ? await getOrderIdForQuote(quote.id) : null;
   const revisable = ["sent", "changes_requested", "expired"].includes(latest.state);
 
   return (
@@ -42,6 +45,14 @@ export default async function QuotePage({ params }) {
         {latest.internal?.internal?.belowFloor && <p className="business-error">This version was priced below your floor price on at least one line. Only your team sees this.</p>}
         {latest.state !== "withdrawn" && !quote.customer?.anonymised_at && <QuoteActions quoteId={quote.id} versionId={latest.id} canWithdraw={["sent", "changes_requested"].includes(latest.state)} customerId={quote.customer?.id} canRemoveCustomer={context.isOwner} />}
       </section>
+
+      {latest.state === "accepted" && (
+        <section className="business-panel">
+          <h2>Order</h2>
+          {orderId ? <p className="business-note"><Link href={`/business/orders/${orderId}`}>Open the order request</Link></p>
+            : <><p className="business-note">The customer accepted this version. That is intent, not an order: create an order request, then confirm quantities you can supply.</p><CreateOrderButton quoteId={quote.id} /></>}
+        </section>
+      )}
 
       <section className="business-panel">
         <h2>Customer responses</h2>
