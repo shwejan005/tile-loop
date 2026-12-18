@@ -33,6 +33,7 @@ export default async function BusinessLayout({ children }) {
         </div>
         <nav aria-label="Business navigation" className="business-nav">
           <NavLink href="/business" exact>Overview</NavLink>
+          <NavLink href="/business/quotes" exact>Quotes</NavLink>
           <NavLink href="/business/quotes/new">New quote</NavLink>
           <NavLink href="/business/products">Products</NavLink>
           <NavLink href="/business/settings">Settings</NavLink>
