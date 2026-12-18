@@ -44,7 +44,6 @@
 .lp-hero-light::after {
   content: ""; position: absolute; top: -30%; right: -10%; width: 70%; height: 120%;
   background: radial-gradient(closest-side, rgba(242, 215, 160, .10), transparent);
-  filter: blur(20px);
   animation: skylight 16s var(--ease-in-out) infinite alternate;
 }
 @keyframes skylight { from { transform: translate(-6%, -2%); } to { transform: translate(8%, 6%); } }
@@ -74,7 +73,7 @@
 
 /* The floor */
 .lp-stage { position: relative; z-index: 1; height: min(78vh, 720px); margin-right: calc(-1 * var(--gutter)); perspective: 2000px; perspective-origin: 50% 20%; }
-.lp-stage::before { content: ""; position: absolute; left: 12%; right: 4%; top: 58%; height: 26%; border-radius: 50%; background: radial-gradient(closest-side, rgba(3, 12, 13, .75), transparent); filter: blur(24px); transform: translateY(8%); opacity: 0; animation: fade-in 1600ms var(--ease-out) 600ms forwards; }
+.lp-stage::before { content: ""; position: absolute; left: 12%; right: 4%; top: 58%; height: 26%; border-radius: 50%; background: radial-gradient(closest-side, rgba(3, 12, 13, .75), transparent); transform: translateY(8%); opacity: 0; animation: fade-in 1600ms var(--ease-out) 600ms forwards; }
 .lp-floor {
   --tilt: 54deg; --spin: -32deg; --lift: 1;
   position: absolute; inset: 0;
