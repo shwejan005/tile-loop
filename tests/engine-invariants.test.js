@@ -128,3 +128,13 @@ test("randomized rooms keep geometric and quantity invariants across every patte
   }
   assert.ok(checked >= 100, `expected at least 100 valid random rooms, got ${checked}`);
 });
+
+test("an obstacle that leaves almost no floor produces a plain warning", () => {
+  const boundary = [[0, 0], [3000, 0], [3000, 4000], [0, 4000]];
+  const nearlyFull = room(boundary, { obstacles: [{ id: "slab", boundary: [[10, 10], [2990, 10], [2990, 3990], [10, 3990]] }] });
+  const plan = calculatePlan({ ...DEFAULT_FORM, tileWidth: 600, tileLength: 600, grout: 3, kerf: 0, reserve: 0, roomGeometry: nearlyFull });
+  assert.equal(plan.error, undefined);
+  assert.ok(plan.layoutWarnings.some((warning) => /of the room outline is left to tile/.test(warning)), plan.layoutWarnings.join(" | "));
+  const normal = calculatePlan({ ...DEFAULT_FORM, tileWidth: 600, tileLength: 600, grout: 3, kerf: 0, reserve: 0, roomGeometry: room(boundary) });
+  assert.ok(!normal.layoutWarnings.some((warning) => /left to tile/.test(warning)));
+});

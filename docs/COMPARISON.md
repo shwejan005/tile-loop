@@ -5,7 +5,7 @@ TileLoop is an early-stage prototype. Nothing below is a measured result. Compet
 | Way to get a tile order | What it does | Evidence status |
 |---|---|---|
 | Installer's own method (often floor area plus a buffer) | Fast, familiar; ignores cut layout and kerf | Not yet recorded. The planned five-room UAE pilot would capture the installer's own number |
-| Supplier or manufacturer room calculators and visualizers | Not yet reviewed for this project. Which suppliers offer one, and what it counts, still has to be checked | Unverified |
+| Supplier or manufacturer room calculators and visualizers | One example read on 24 December 2026: the RAK Ceramics UAE online shop shows a "Surface Calculator" on a tile page ([example page](https://onlineshop.rakceramics.com/ae_en/akoya-white-arb14akoywhezmsnlr.html)). The buyer enters rectangular section widths and heights in metres and a waste percentage; it shows area, waste, total area and boxes required, and the page suggests ordering at least 10% extra for cuts. It has no layout, cut or offcut view. Other suppliers have not been reviewed | Read from the public page, not tested hands-on; the page was read from a stored copy, so re-check before quoting. Not a partnership or endorsement |
 | MeasureSquare, Layometry, TilePlan Pro | Layout, cut lists and estimates; some claim offcut reuse, plan import or more patterns than TileLoop | Vendor claims, not tested hands-on |
 | TileLoop | Numbered pieces, kerf-aware cut nesting, offcut candidates, quick area estimate shown beside the plan's order | Prototype; heuristic nesting; not validated against real jobs |
 
