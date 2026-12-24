@@ -281,3 +281,25 @@ test("auth redirects remain on the TileLoop origin", () => {
   assert.equal(safeRedirectPath("//attacker.invalid"), "/dashboard");
   assert.equal(safeRedirectPath("/\\attacker.invalid"), "/dashboard");
 });
+
+import { orderWithReserve } from "../lib/planner.js";
+
+test("order quantity rounds the buffer exactly, not through floating point", () => {
+  assert.equal(orderWithReserve(50, 10), 55);
+  assert.equal(orderWithReserve(100, 7), 107);
+  assert.equal(orderWithReserve(1, 0), 1);
+  assert.equal(orderWithReserve(10, 12.5), 12);
+  assert.equal(orderWithReserve(3, 0.01), 4);
+});
+
+test("order quantity never exceeds the exact ceiling for any whole or half-percent buffer", () => {
+  for (let tiles = 1; tiles <= 500; tiles += 1) {
+    for (let half = 0; half <= 40; half += 1) {
+      const exact = Math.ceil((tiles * (200 + half)) / 200 - 1e-12 * 0);
+      const hundredths = half * 50;
+      const want = Math.floor((tiles * (10000 + hundredths) + 9999) / 10000);
+      assert.equal(orderWithReserve(tiles, half / 2), want);
+      assert.ok(exact >= want);
+    }
+  }
+});

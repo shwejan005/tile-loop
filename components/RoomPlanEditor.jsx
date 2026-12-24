@@ -4,7 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, 
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { calculatePlan, DEFAULT_FORM, formatArea, formatLocation, formatNumber, formatMm, minimumTilesByArea, SEARCH_MIN_CUT_MM } from "../lib/planner.js";
+import { calculatePlan, DEFAULT_FORM, formatArea, formatLocation, formatNumber, formatMm, areaBufferEstimate, minimumTilesByArea, SEARCH_MIN_CUT_MM } from "../lib/planner.js";
 import { buildPrintableCutListHtml, cutListToCsv } from "../lib/cut-list-export.js";
 import { buildOrderSheet, orderSheetToCsv, orderSheetToText, whatsappShareUrl } from "../lib/order-sheet.js";
 import { roomGeometryBounds, validateRoomGeometry } from "../lib/geometry/room.js";
@@ -522,8 +522,8 @@ export default function RoomPlanEditor({ projectId, roomPlanId = null, initialFo
         <section id="estimate" className="metrics-grid" data-tour="estimate" aria-label="Plan estimate">
           <article className="metric-card metric-primary"><div className="metric-top"><span>Suggested order</span></div><div className="metric-value">{validPlan ? (validPlan.cartonsToOrder || validPlan.orderQuantity) : "—"}<small>{validPlan?.cartonsToOrder ? "cartons" : "tiles"}</small></div><div className="metric-bottom"><span>{validPlan?.cartonsToOrder ? `${validPlan.tilesToOrder} tiles · ${validPlan.orderQuantity} after buffer` : `includes ${form.reserve}% buffer`}</span></div><div className="metric-accent-line" /></article>
           <article className="metric-card"><div className="metric-top"><span>Tiles before buffer</span></div><div className="metric-value">{validPlan ? validPlan.stockTiles : "—"}<small>tiles</small></div><div className="metric-bottom"><span>{validPlan ? `${validPlan.fullCount} full · ${validPlan.cutPieces.length} cut pieces` : "—"}</span><span>{validPlan ? `${validPlan.pieces.length} pieces` : ""}</span></div></article>
-          <article className="metric-card"><div className="metric-top"><span>Area-only minimum</span></div><div className="metric-value">{validPlan ? minimumTilesByArea(validPlan) : "—"}<small>tiles</small></div><div className="metric-bottom"><span>Does not include cut or kerf losses</span></div></article>
-          <article className="metric-card"><div className="metric-top"><span>Planned utilization</span></div><div className="metric-value">{validPlan?.utilization ? Math.round(validPlan.utilization.utilizationRatio * 1000) / 10 : "—"}<small>% installed</small></div><div className="metric-bottom"><span>{validPlan?.utilization ? `${formatArea(validPlan.utilization.reusableOffcutAreaMm2)} reusable · ${formatArea(validPlan.utilization.unusableWasteAreaMm2)} unusable` : "—"}</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Quick estimate: area + buffer</span></div><div className="metric-value">{validPlan ? areaBufferEstimate(validPlan) : "—"}<small>tiles</small></div><div className="metric-bottom"><span>{validPlan ? `Area-only minimum ${minimumTilesByArea(validPlan)} plus your buffer. Ignores cuts and kerf, so the plan can order more.` : "—"}</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Share of stock area used</span></div><div className="metric-value">{validPlan?.utilization ? Math.round(validPlan.utilization.utilizationRatio * 1000) / 10 : "—"}<small>% planned, not measured</small></div><div className="metric-bottom"><span>{validPlan?.utilization ? `${formatArea(validPlan.utilization.reusableOffcutAreaMm2)} reusable offcut area is not taken off the order. Not measured on a real job.` : "—"}</span></div></article>
         </section>
 
         <section className="detail-grid">

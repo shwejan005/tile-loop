@@ -116,6 +116,7 @@ export default async function HomePage() {
             <h2 id="lp-honest-title" className="lp-honest-title">An estimate is a starting point, not a promise.</h2>
             <div className="lp-honest-body">
               <p>Cut nesting is heuristic. Kerf is reserved on every cut, but breakage and the order of cutting on site can change what actually gets reused. Check carton counts against the packaging.</p>
+              <p>The idea behind TileLoop is that planning cuts before buying may reduce over-ordering and make offcut reuse easier to see. That is a hypothesis. No waste or cost saving has been measured yet, and a plan can come out higher than a quick area estimate because cuts and kerf use stock.</p>
               <div className="lp-pilot">
                 <h3>Planned next: a pilot comparison</h3>
                 <p>We plan to compare TileLoop’s layouts and material estimates with a working installer’s own estimates for five anonymised rooms in the Ras Al Khaimah area, and to record the differences, limitations and installer feedback, whichever way they fall.</p>
