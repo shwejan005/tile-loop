@@ -126,13 +126,13 @@ test("supported patterns keep every generated piece inside the room without over
     obstacles: [rectangle("pillar", 900, 800, 400, 400)],
   });
   const cases = [
-    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "diagonal"].map((pattern) => ({ pattern, geometry: rectangular, tileWidth: 600, tileLength: 600 })),
+    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "quarter-offset", "diagonal", "diagonal-half-offset"].map((pattern) => ({ pattern, geometry: rectangular, tileWidth: 600, tileLength: 600 })),
     { pattern: "herringbone", geometry: rectangular, tileWidth: 600, tileLength: 300 },
-    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "diagonal"].map((pattern) => ({ pattern, geometry: lRoom, tileWidth: 600, tileLength: 600 })),
+    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "quarter-offset", "diagonal", "diagonal-half-offset"].map((pattern) => ({ pattern, geometry: lRoom, tileWidth: 600, tileLength: 600 })),
     { pattern: "herringbone", geometry: lRoom, tileWidth: 600, tileLength: 300 },
-    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "diagonal"].map((pattern) => ({ pattern, geometry: irregularRoom, tileWidth: 600, tileLength: 600 })),
+    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "quarter-offset", "diagonal", "diagonal-half-offset"].map((pattern) => ({ pattern, geometry: irregularRoom, tileWidth: 600, tileLength: 600 })),
     { pattern: "herringbone", geometry: irregularRoom, tileWidth: 600, tileLength: 300 },
-    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "diagonal"].map((pattern) => ({ pattern, geometry: obstacleRoom, tileWidth: 600, tileLength: 600 })),
+    ...["straight", "half-offset", "third-offset", "two-thirds-offset", "quarter-offset", "diagonal", "diagonal-half-offset"].map((pattern) => ({ pattern, geometry: obstacleRoom, tileWidth: 600, tileLength: 600 })),
     { pattern: "herringbone", geometry: obstacleRoom, tileWidth: 600, tileLength: 300 },
   ];
 

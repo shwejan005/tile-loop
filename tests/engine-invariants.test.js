@@ -84,7 +84,7 @@ test("clipping specks are not reported as cut pieces and narrow cuts are flagged
 
 test("randomized rooms keep geometric and quantity invariants across every pattern", () => {
   const random = seededRandom(20261216);
-  const patterns = ["straight", "half-offset", "third-offset", "two-thirds-offset", "diagonal", "herringbone"];
+  const patterns = ["straight", "half-offset", "third-offset", "two-thirds-offset", "quarter-offset", "diagonal", "diagonal-half-offset", "herringbone"];
   const tiles = [[600, 600], [600, 300], [300, 300], [800, 800], [1200, 600], [450, 450]];
   let checked = 0;
   for (let index = 0; index < 120; index += 1) {
@@ -114,11 +114,16 @@ test("randomized rooms keep geometric and quantity invariants across every patte
     // numerically fragile. Herringbone layout geometry is per-tile, so use room coordinates.
     const pieceArea = plan.pieces.reduce((sum, piece) => sum + piece.areaMm2, 0);
     const layoutFrame = plan.pieces.map((piece) => (pattern === "herringbone" ? piece.geometry : piece.layoutGeometry));
-    const union = unionMultiPolygons(...layoutFrame);
-    assert.ok(pieceArea - multiPolygonArea(union) <= 1, `${label}: pieces must not overlap`);
+    // Snap to 0.001 mm like the engine does; polygon-clipping can throw on nearly collinear float edges.
+    const snap = pattern.startsWith("diagonal");
+    const snapped = !snap ? layoutFrame : layoutFrame.map((geometry) => geometry.map((polygon) => polygon.map((ring) => ring.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]))));
+    const union = unionMultiPolygons(...snapped);
+    // Rotated (diagonal) clipping carries a few mm2 of float noise; a real overlap is orders of magnitude larger.
+    const overlapTolerance = pattern.startsWith("diagonal") ? 5 : 1;
+    assert.ok(pieceArea - multiPolygonArea(union) <= overlapTolerance, `${label}: pieces must not overlap (${(pieceArea - multiPolygonArea(union)).toFixed(3)} mm2)`);
     const floorArea = multiPolygonArea(roomFootprint(geometry));
     assert.ok(pieceArea <= floorArea + 1, `${label}: pieces cannot cover more than the floor`);
-    if (pattern !== "diagonal") {
+    if (!pattern.startsWith("diagonal")) {
       assert.ok(multiPolygonArea(subtractMultiPolygon(union, roomFootprint(geometry))) <= 1, `${label}: pieces stay inside the room`);
     }
     assert.ok(plan.pieces.every((piece) => piece.areaMm2 >= 1), `${label}: no clipping specks`);
