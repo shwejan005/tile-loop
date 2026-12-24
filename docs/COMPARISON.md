@@ -16,3 +16,6 @@ For one room, the planner shows a quick estimate (area plus buffer) next to its 
 - Emissions per tile: needs a verified supplier source. None is included, and no figure is estimated.
 - Any waste, cost or emissions saving: not measured.
 - A typical order against a TileLoop order across real rooms: depends on the pilot.
+
+## Template for the pilot comparison (no numbers yet)
+For each of the five rooms, record side by side: the installer's own tile count, TileLoop's quick estimate (area + buffer), TileLoop's suggested order, and what the job actually used. Differences are to be investigated, not assumed to be improvements.
