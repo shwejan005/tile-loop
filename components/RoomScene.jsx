@@ -30,6 +30,8 @@ const PATTERN_LABELS = {
   "half-offset": "Half offset",
   "third-offset": "Third offset",
   "two-thirds-offset": "Two-thirds offset",
+  "quarter-offset": "Quarter offset",
+  "diagonal-half-offset": "Diagonal half-offset",
   diagonal: "Diagonal",
   herringbone: "Herringbone",
 };
