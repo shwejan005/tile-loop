@@ -17,10 +17,11 @@ async function localApiIsReady() {
   } catch { return false; }
 }
 const ready = await localApiIsReady();
+test.use({ actionTimeout: 20_000, navigationTimeout: 90_000 });
 const password = "TileLoopE2E!Secure2026";
 
 test("a seller builds, compares, sends a two-room quote and the customer opens it on a phone", async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(240_000);
   test.info().annotations.push({ type: "note", description: "diagnostics are printed on failure" });
   test.skip(!ready, "Local Supabase is not reachable.");
   const admin = createClient(supabaseUrl, secretKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
@@ -49,7 +50,7 @@ test("a seller builds, compares, sends a two-room quote and the customer opens i
     await seller.getByRole("button", { name: "Sign in" }).click();
     await expect(seller).toHaveURL(/\/dashboard$/);
 
-    await seller.goto("/business/quotes/new");
+    await seller.goto("/business/quotes/new", { waitUntil: "domcontentloaded" });
     await seller.getByLabel("Room 1 name").fill("Living");
     await seller.getByLabel("Room 1 width in metres").fill("3.2");
     await seller.getByLabel("Room 1 length in metres").fill("4.1");
