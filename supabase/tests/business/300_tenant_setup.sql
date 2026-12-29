@@ -11,6 +11,8 @@ select public.create_organization('Bare Tenant', 'bare-tenant', 'dealer', 'e0000
 select public.stage_catalog_import(:'org', 'demo.csv', repeat('e', 64), 'demo', 'Demo Owner', now(), '{}', '{}',
   '[{"rowNumber":2,"status":"passed","issues":[],"cartonOutput":true,"spec":{"productCode":"D-1","nominalWidthMm":"600","nominalHeightMm":"600","piecesPerCarton":4,"coveragePerCartonM2":"1.44"},"listing":{"price":"90","priceUnit":"carton","currency":"AED"}}]'::jsonb) as imp \gset
 select public.publish_catalog_import(:'org', :'imp', 'Demo reviewer');
+-- scripts/business-import-catalog.js finds the tenant by its slug with this role.
+select tl_test.ok((select id = :'org' from public.organizations where slug = 'demo-tenant'), 'the import script can look up a tenant by its slug');
 reset role;
 
 select tl_test.ok((select supports_ready from (select (quote_validity_days is not null and whatsapp_number is not null) as supports_ready from public.organization_settings where organization_id = :'org') s), 'the configured tenant has the settings a quote needs');

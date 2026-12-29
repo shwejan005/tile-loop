@@ -38,7 +38,8 @@
 }
 
 /* Quote builder */
-.quote-builder { display: grid; gap: 0; }
+/* minmax(0, …) lets the wide quote table scroll inside its panel instead of widening the page. */
+.quote-builder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .quote-rooms { display: grid; gap: 10px; margin: 16px 0; }
 .quote-room { display: grid; grid-template-columns: 1.1fr .7fr .7fr 2fr auto; gap: 8px; align-items: center; }
 .quote-room .text-control, .quote-builder .text-control { min-height: 46px; padding: 10px 12px; border: 1px solid var(--grout-strong); border-radius: var(--r-sm); background: var(--white); color: var(--text); font: inherit; font-size: 16px; width: 100%; }
