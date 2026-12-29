@@ -1,7 +1,7 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
-import { calculatePlan, DEFAULT_FORM, minimumTilesByArea } from "../lib/planner.js";
+import { ALGORITHM_VERSION, calculatePlan, DEFAULT_FORM, minimumTilesByArea } from "../lib/planner.js";
 import { createPilotBackup } from "../lib/pilot-data.js";
 
 nextEnv.loadEnvConfig(process.cwd());
@@ -227,7 +227,7 @@ test("email registration confirms through Supabase and establishes an authentica
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByRole("status")).toContainText("confirmation link");
+    await expect(page.getByRole("status").filter({ hasText: "confirmation link" })).toBeVisible();
 
     let matchingMessage;
     await expect.poll(async () => {
@@ -315,7 +315,7 @@ test("room plans can select a product from the shared supplier catalog", async (
     await goToStep(page, "Tile");
     await page.getByLabel("Search supplier catalog").fill(catalogCode);
     await page.getByRole("option", { name: new RegExp(catalogCode) }).click();
-    await expect(page.getByLabel("Tile width in millimeters")).toHaveValue("600");
+    await expect(page.getByLabel(/^Tile width in /)).toHaveValue("600");
     await goToStep(page, "Room");
     await page.locator(".geometry-editor > summary").click();
     await page.getByLabel("Room outline").selectOption("l-shape");
@@ -348,7 +348,7 @@ test("room plans can select a product from the shared supplier catalog", async (
     await page.getByLabel("Installation time minutes").fill("390");
     await page.getByLabel(/Plan practicality/).selectOption("4");
     await page.getByRole("button", { name: "Save installation outcome" }).click();
-    await expect(page.getByRole("status")).toContainText("Actual installation outcome saved");
+    await expect(page.getByRole("status").filter({ hasText: "Actual installation outcome saved" })).toBeVisible();
     const exportResponse = await page.context().request.get(`${new URL(page.url()).origin}/api/export`);
     expect(exportResponse.status()).toBe(200);
     const exportData = await exportResponse.json();
@@ -423,7 +423,7 @@ test("a private user creates, versions, exports, and deletes a project", async (
     await expect(owner.getByLabel(/Installer estimate/)).toHaveValue("72");
     await owner.getByRole("button", { name: "Save surface plan" }).click();
     await expect(owner).toHaveURL(new RegExp(`/projects/${projectId}/rooms/[0-9a-f-]+$`), { timeout: 15000 });
-    await expect(owner.getByText("tileloop-plan-4")).toBeVisible();
+    await expect(owner.getByText(ALGORITHM_VERSION)).toBeVisible();
 
     const firstExportResponse = await owner.context().request.get(`${new URL(owner.url()).origin}/api/export`);
     expect(firstExportResponse.status()).toBe(200);
@@ -457,7 +457,7 @@ test("a private user creates, versions, exports, and deletes a project", async (
 
     await owner.goto(`/projects/${projectId}`);
     await owner.getByRole("button", { name: "Create read-only link" }).click();
-    await expect(owner.getByRole("status")).toContainText("New read-only link created");
+    await expect(owner.getByRole("status").filter({ hasText: "New read-only link created" })).toBeVisible();
     const shareUrl = await owner.getByLabel("Read-only share URL").inputValue();
     viewer = await browser.newPage();
     const sharedResponse = await viewer.goto(shareUrl);
@@ -465,7 +465,7 @@ test("a private user creates, versions, exports, and deletes a project", async (
     await expect(viewer.getByText("READ-ONLY PROJECT")).toBeVisible();
     await expect(viewer.getByText("Surface ROOM-01")).toBeVisible();
     await owner.getByRole("button", { name: "Revoke link" }).click();
-    await expect(owner.getByRole("status")).toContainText("Share link revoked");
+    await expect(owner.getByRole("status").filter({ hasText: "Share link revoked" })).toBeVisible();
     expect((await viewer.request.get(shareUrl)).status()).toBe(404);
 
     stranger = await browser.newPage();

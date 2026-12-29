@@ -41,3 +41,7 @@ suggest a tax rate or terms.
   share of tile and reserve combinations. The Business quote path uses exact decimal arithmetic instead.
 - Phase 1 has no orders, reservations, payments, stock holds or delivery tracking.
 - Environmental or cost benefits are not claimed anywhere in the product.
+
+## Repair-spare suggestion (added with the whole-job engine)
+
+`SPARE_RECOMMENDATION_PLACEHOLDER` in `lib/business/defaults.js`: suggest 2% of the tiles the layout needs, never fewer than 2. A starting point only, not an industry figure and not measured from any job. The seller edits the number per tile on every quote; the quote shows it apart from the layout requirement and the breakage allowance. Replace it with the first seller's own policy.

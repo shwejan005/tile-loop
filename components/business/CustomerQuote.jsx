@@ -1,6 +1,7 @@
 import Link from "next/link";
 import BrandGlyph from "../BrandGlyph.jsx";
 import QuoteResponse from "./QuoteResponse.jsx";
+import LayoutPreview from "./LayoutPreview.jsx";
 import { evaluateQuoteLink } from "../../lib/business/quote-state.js";
 import { formatMoney } from "../../lib/business/money.js";
 import { whatsappLink } from "../../lib/business/phone.js";
@@ -60,6 +61,32 @@ export default function CustomerQuote({ quote, token, latestMode = false }) {
             </li>
           ))}
         </ul>
+        <details className="cq-terms" open>
+          <summary>How the quantities were worked out</summary>
+          <ul className="cq-lines">
+            {p.lines.map((line) => (
+              <li key={`why-${line.productId}`}>
+                <div><strong>{line.name}</strong>
+                  <small>{line.quantity.stockTiles} tiles for the layout after cutting{line.quantity.breakageTiles != null ? `, + ${line.quantity.breakageTiles} for breakage while laying, + ${line.quantity.spareTiles} kept as repair spares` : `, + ${line.quantity.reserveTiles} reserve`} = {line.quantity.tilesAfterReserve} tiles{line.quantity.cartons ? `. Sold in whole cartons of ${line.quantity.tilesPerCarton}, so ${line.quantity.cartonRoundingTiles} more come with the last carton` : ""}.</small></div>
+              </li>
+            ))}
+          </ul>
+          <p className="cq-note">Repair spares are tiles you keep for future repairs, ideally from the same batch. They are not needed to finish the job.</p>
+        </details>
+        {p.job && (
+          <details className="cq-terms" open>
+            <summary>Your layout{p.job.strategy === "minimum" ? " (fewest tiles)" : " (balanced border cuts)"}</summary>
+            {p.job.comparison?.balanced && p.job.comparison?.minimum && (
+              <p className="cq-note">Two layouts were compared for this job: balanced border cuts need {p.job.comparison.balanced.requiredTiles} tiles for the layout; fewest-tiles needs {p.job.comparison.minimum.requiredTiles}. This quote uses the {p.job.strategy === "minimum" ? "fewest-tiles" : "balanced"} layout.</p>
+            )}
+            {p.job.rooms.map((room) => (
+              <figure key={room.id} className="cq-layout">
+                <LayoutPreview room={room} />
+                <figcaption>{room.name}: {(room.widthMm / 1000).toFixed(2)} × {(room.lengthMm / 1000).toFixed(2)} m, {room.fullTiles} full tiles and {room.cutPieces} cut pieces. Tinted pieces are cut; amber pieces are narrower than 50 mm and may break when cut.</figcaption>
+              </figure>
+            ))}
+          </details>
+        )}
         <dl className="cq-sum">
           <div><dt>Subtotal</dt><dd>{money(p.subtotalMinor)}</dd></div>
           {discounts > 0 && <div><dt>Discounts</dt><dd>−{money(discounts)}</dd></div>}

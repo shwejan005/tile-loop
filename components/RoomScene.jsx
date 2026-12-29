@@ -30,6 +30,8 @@ const PATTERN_LABELS = {
   "half-offset": "Half offset",
   "third-offset": "Third offset",
   "two-thirds-offset": "Two-thirds offset",
+  "quarter-offset": "Quarter offset",
+  "diagonal-half-offset": "Diagonal half-offset",
   diagonal: "Diagonal",
   herringbone: "Herringbone",
 };
@@ -494,7 +496,8 @@ export default function RoomScene({ plan, selectedPieceNumber, onPieceSelect }) 
         dirty = false;
       }
       wasActive = active;
-      if (active && visible) frame = requestAnimationFrame(tick);
+      // controls.update() may already have asked for the next frame through its change event.
+      if (active && visible) frame ||= requestAnimationFrame(tick);
       else previousFrame = 0;
     };
     function requestRender() {

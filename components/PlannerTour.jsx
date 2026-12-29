@@ -30,7 +30,8 @@ function markDone() {
 
 export function usePlannerTour() {
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (!readDone()) setOpen(true); }, []);
+  // On a phone the card would cover the form, so the tour opens by itself only on wider screens; the Tour button still replays it.
+  useEffect(() => { if (!readDone() && window.matchMedia("(min-width: 900px)").matches) setOpen(true); }, []);
   const start = useCallback(() => setOpen(true), []);
   const close = useCallback(() => { markDone(); setOpen(false); }, []);
   return { open, start, close };

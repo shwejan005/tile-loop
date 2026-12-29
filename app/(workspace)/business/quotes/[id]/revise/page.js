@@ -18,6 +18,8 @@ export default async function ReviseQuotePage({ params }) {
   const plan = quote.versions[0].plan;
   const initial = {
     rooms: plan.rooms.map((room) => ({ name: room.name, widthM: room.widthM, lengthM: room.lengthM, productId: room.productId })),
+    strategy: plan.strategy || "balanced",
+    spares: plan.spares || {},
     assumptions: { pattern: plan.assumptions?.pattern || "straight", groutMm: String(plan.assumptions?.groutMm ?? 3), kerfMm: String(plan.assumptions?.kerfMm ?? 3), reservePercent: String(plan.reservePercent) },
   };
   const { settings, active } = context;

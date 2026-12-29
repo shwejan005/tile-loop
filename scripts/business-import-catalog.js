@@ -36,8 +36,9 @@ async function main() {
   if (!url || !secretKey) throw new Error("Set the Supabase URL and server-only secret key.");
   const supabase = createClient(url, secretKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
 
-  const { data: organization, error: orgError } = await supabase.from("organizations").select("id, business_enabled").eq("slug", slug).single();
-  if (orgError || !organization) throw new Error(`Organisation "${slug}" was not found.`);
+  const { data: organization, error: orgError } = await supabase.from("organizations").select("id, business_enabled").eq("slug", slug).maybeSingle();
+  if (orgError) throw new Error(`Could not look up organisation "${slug}": ${orgError.message}`);
+  if (!organization) throw new Error(`Organisation "${slug}" was not found.`);
   const { data: importId, error: stageError } = await supabase.rpc("stage_catalog_import", { p_organization_id: organization.id, ...args });
   if (stageError) throw new Error(`Staging failed: ${stageError.message}`);
   console.log(`Staged import ${importId}. Review the preview, then publish.`);

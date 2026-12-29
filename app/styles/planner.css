@@ -237,6 +237,7 @@ select.text-control { border: 1px solid var(--grout-strong); background: var(--w
 .legend-tile, .legend-gap { display: inline-block; width: 16px; height: 9px; border-radius: 2px; }
 .legend-full { background: #E4EBE7; }
 .legend-cut { background: var(--celadon); }
+.legend-narrow { background: var(--amber); }
 .legend-gap { background: #061416; box-shadow: inset 0 0 0 1px var(--ink-line); }
 .model-caption-right { display: flex; align-items: baseline; gap: 10px; color: var(--ink-text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
 .model-caption-right b { color: var(--celadon); font-weight: 500; }
@@ -254,7 +255,8 @@ select.text-control { border: 1px solid var(--grout-strong); background: var(--w
 .plan-2d-piece { stroke: #061416; stroke-width: 2.5; vector-effect: non-scaling-stroke; cursor: pointer; outline: none; transition: fill var(--dur-2), stroke var(--dur-1); }
 .plan-2d-piece.is-full { fill: #E4EBE7; }
 .plan-2d-piece.is-cut { fill: var(--celadon); }
-.plan-2d-piece.is-narrow-cut { fill: var(--amber); }
+/* A thin cut can be under 1px wide on screen, so its outline is amber too or the grout stroke hides it. */
+.plan-2d-piece.is-narrow-cut { fill: var(--amber); stroke: var(--amber); }
 .plan-2d-piece:hover { fill: #FFFFFF; }
 .plan-2d-piece.is-cut:hover { fill: #B4E4D2; }
 .plan-2d-piece:focus-visible { stroke: var(--lamp); stroke-width: 4; }

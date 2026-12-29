@@ -9,8 +9,8 @@ export const metadata = {
 export default function FieldPage() {
   return (
     <div className="app-shell">
-      <AppHeader />
       <a className="skip-link" href="#main-content">Skip to main content</a>
+      <AppHeader />
       <FieldPlanner />
     </div>
   );

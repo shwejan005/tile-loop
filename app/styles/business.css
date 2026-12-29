@@ -38,7 +38,8 @@
 }
 
 /* Quote builder */
-.quote-builder { display: grid; gap: 0; }
+/* minmax(0, …) lets the wide quote table scroll inside its panel instead of widening the page. */
+.quote-builder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .quote-rooms { display: grid; gap: 10px; margin: 16px 0; }
 .quote-room { display: grid; grid-template-columns: 1.1fr .7fr .7fr 2fr auto; gap: 8px; align-items: center; }
 .quote-room .text-control, .quote-builder .text-control { min-height: 46px; padding: 10px 12px; border: 1px solid var(--grout-strong); border-radius: var(--r-sm); background: var(--white); color: var(--text); font: inherit; font-size: 16px; width: 100%; }
@@ -99,3 +100,13 @@
 .cq-page { padding-bottom: 190px; }
 
 .business-flag { display: inline-block; padding: 2px 8px; border: 1px solid var(--line, currentColor); border-radius: 999px; font-size: 12px; font-weight: 600; }
+
+.layout-preview { display: block; width: 100%; height: auto; max-height: 360px; background: #fff; border: 1px solid #d4dcde; }
+.layout-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.layout-compare figure { margin: 0; padding: 8px; border: 1px solid #d4dcde; border-radius: 6px; }
+.layout-compare figure.layout-compare-selected { border-color: #007c89; box-shadow: 0 0 0 1px #007c89; }
+.layout-compare figcaption { font-size: 0.85rem; margin-top: 6px; }
+@media (max-width: 640px) { .layout-compare { grid-template-columns: minmax(0, 1fr); } }
+.cq-layout { margin: 12px 0; }
+.cq-layout figcaption { font-size: 0.85rem; margin-top: 4px; }
+.quote-room-shape { grid-column: 1 / -1; }

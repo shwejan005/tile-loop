@@ -32,7 +32,7 @@ select public.get_customer_quote('nothex') as bad1 \gset
 select public.get_customer_quote(repeat('0', 64)) as bad2 \gset
 select tl_test.ok((:'bad1'::jsonb) = '{"status":"unavailable"}'::jsonb and (:'bad2'::jsonb) = '{"status":"unavailable"}'::jsonb, 'tampered and unknown tokens return nothing');
 reset role;
-select tl_test.ok((select count(*) from public.audit_log where action = 'quote_link.unknown' and organization_id is null) = 1, 'an unknown token is logged without an organisation');
+select tl_test.ok((select count(*) from public.audit_log where action = 'quote_link.unknown') = 0, 'an unknown token is not logged (anonymous callers must not grow the audit log)');
 
 -- Accept once.
 select tl_test.as_anon();
