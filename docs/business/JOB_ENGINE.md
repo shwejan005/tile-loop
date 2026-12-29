@@ -24,9 +24,15 @@ Balanced skips the search and is the centred layout. Minimum is never worse than
 - `auditPool`: every cut placed once, inside its tile, no overlapping placements, saw allowance present, room totals add up to the group total. A failing audit aborts the calculation.
 
 ## Known limits
-- Rectangular rooms only in the showroom quote. L-shapes, columns and openings are in the installer planner, not yet in quotes.
+- Rooms may be any outline the planner accepts (L-shapes, openings, obstacles, several zones). Quote area is the installable floor, not the bounding box.
 - Cuts are packed as bounding boxes in the tile frame, without rotation. Factory-edge or rectified-edge needs and directional glaze are not modelled.
 - Herringbone is planned room by room (no pooling, no minimum-tile search).
 - Each room's start position is chosen for that room, then rooms are pooled. Choosing starts jointly across rooms could save more and is not done.
 - Layout search takes roughly 0.2 to 0.4 s per room on a development machine; the preview runs in a worker and is cancelled when inputs change.
 - No pilot or installer comparison has been run. Savings figures here are calculated from the planner, not measured on a site.
+
+## Saved projects
+`business_projects` and `project_rooms` (migration `20261210…`) hold a project, its rooms, outlines and planning settings. `save_project` replaces the room list in one transaction; `send_project_quote` sends a quote and attaches it to the project in one transaction. Quote versions stay immutable snapshots.
+
+## How this is tested
+`node --test` (engine, quotes), `supabase/tests/business/run.sh` (SQL, plain PostgreSQL), `scripts/business-integration.sh` (whole flow through PostgREST on a disposable database; also run in CI). Not covered: the Next.js server actions and sign-in with a real Supabase stack, and the four Playwright tests that need one.

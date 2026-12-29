@@ -186,3 +186,83 @@ test("quote: a customer view carries no internal floor price", () => {
   assert.ok(!JSON.stringify(out.quote.customer).includes("floorPrice"));
   assert.ok(!("offcuts" in out.quote.customer.job));
 });
+
+const lShape = () => ({
+  schema: "tileloop.room-geometry.v2", unit: "mm",
+  zones: [{ id: "zone-1", boundary: [[0, 0], [4000, 0], [4000, 2000], [2000, 2000], [2000, 3500], [0, 3500]],
+    openings: [], obstacles: [{ id: "pillar-1", boundary: [[500, 500], [800, 500], [800, 800], [500, 800]] }], accessPoints: [] }],
+});
+
+test("an L-shaped room with a pillar is laid out, validated and priced from its true floor area", async () => {
+  const { createRectangularRoomGeometry } = await import("../lib/geometry/room.js");
+  const geometry = createRectangularRoomGeometry(1000, 1000);
+  assert.ok(geometry.schema);
+  const g = lShape();
+  g.schema = geometry.schema;
+  const expectedArea = 4000 * 2000 + 2000 * 1500 - 300 * 300;
+  for (const strategy of ["balanced", "minimum"]) {
+    const r = planRoom({ widthMm: 1, lengthMm: 1, geometry: g, tile, strategy });
+    assert.ok(r.ok, r.error);
+    assert.ok(r.validation.ok, r.validation.reasons.join(" "));
+    assert.ok(Math.abs(r.validation.roomAreaMm2 - expectedArea) < 1, "area is the L minus the pillar");
+    assert.ok(r.validation.gapMm2 < 1 && r.validation.overlapMm2 < 1);
+    assert.ok(r.plan.pieces.every((piece) => piece.areaMm2 > 0));
+  }
+  const out = prepareQuote({ input: { rooms: [{ id: "L", name: "Open plan", geometry: g, productId: "A" }], strategy: "minimum", assumptions: { reservePercent: 0 } }, products: catalog(), settings: {} });
+  assert.ok(out.ok, out.errors?.join(" "));
+  const room = out.quote.plan.job.rooms[0];
+  assert.ok(room.outline && room.bounds, "an irregular room saves its outline for drawing");
+  assert.ok(Math.abs(room.areaM2 - expectedArea / 1e6) < 1e-6);
+});
+
+test("invalid room geometry is refused with the planner's own message", () => {
+  const out = prepareQuote({ input: { rooms: [{ id: "x", name: "Bad", geometry: { schema: "nope" }, productId: "A" }] }, products: catalog(), settings: {} });
+  assert.equal(out.ok, false);
+  assert.match(out.errors[0], /Bad/);
+});
+
+test("release scenario: three rooms on one 60x120 tile and a fourth on another SKU", () => {
+  const input = {
+    rooms: [
+      { id: "r1", name: "Living", widthM: "4.2", lengthM: "5.3", productId: "A" },
+      { id: "r2", name: "Bedroom", widthM: "3.5", lengthM: "3.8", productId: "A" },
+      { id: "r3", name: "Hallway", widthM: "1.5", lengthM: "4.3", productId: "A" },
+      { id: "r4", name: "Bathroom", widthM: "2.2", lengthM: "2.7", productId: "B" },
+    ],
+    assumptions: { reservePercent: 5 }, strategy: "minimum",
+  };
+  const products = { ...catalog(), B: { ...catalog().A, id: "B", code: "B", name: "Tile B", price: "150" } };
+  const out = prepareQuote({ input, products, settings: {} });
+  assert.ok(out.ok, out.errors?.join(" "));
+  const job = out.quote.plan.job;
+  // 1 and 2: planned independently, grouped by SKU
+  assert.equal(job.groups.length, 2);
+  const a = job.groups.find((g) => g.productId === "A");
+  const b = job.groups.find((g) => g.productId === "B");
+  assert.deepEqual(job.rooms.filter((r) => r.productId === "A").map((r) => r.name), ["Living", "Bedroom", "Hallway"]);
+  for (const r of job.rooms) assert.ok(r.validation.ok);
+  // 3: every cut is placed exactly once
+  const cuts = job.rooms.filter((r) => r.productId === "A").reduce((s, r) => s + r.cutPieces, 0);
+  assert.equal(a.tiles.reduce((s, t) => s + t.placements.length, 0), cuts);
+  const placed = new Set(a.tiles.flatMap((t) => t.placements.map((p) => `${p.room}:${p.piece}`)));
+  assert.equal(placed.size, cuts);
+  // 4: the fourth room has no other room's offcuts
+  assert.ok(b.tiles.every((t) => t.placements.every((p) => p.room === "Bathroom")));
+  assert.ok(b.reuses.every((r) => !r.crossRoom));
+  // 5 and 6: totals reconcile with every room
+  const lines = out.quote.customer.lines;
+  assert.equal(lines.length, 2);
+  assert.equal(lines.find((l) => l.productId === "A").quantity.stockTiles, a.requiredTiles);
+  assert.equal(lines.find((l) => l.productId === "B").quantity.stockTiles, b.requiredTiles);
+  assert.equal(job.rooms.filter((r) => r.productId === "A").reduce((s, r) => s + r.purchasedForRoom, 0), a.requiredTiles);
+  // 7: the quote reflects the selected strategy
+  assert.equal(out.quote.plan.strategy, "minimum");
+  assert.equal(out.comparison.minimum.requiredTiles, a.requiredTiles + b.requiredTiles);
+  const balanced = prepareQuote({ input: { ...input, strategy: "balanced" }, products, settings: {} });
+  assert.ok(balanced.quote.customer.totalMinor > out.quote.customer.totalMinor);
+  // 8: the saved snapshot does not follow later changes to the catalogue
+  const saved = JSON.stringify(out.quote.customer);
+  const repriced = prepareQuote({ input, products: { ...products, A: { ...products.A, price: "999" } }, settings: {} });
+  assert.notEqual(JSON.stringify(repriced.quote.customer), saved);
+  assert.equal(JSON.stringify(out.quote.customer), saved, "the earlier result object is unchanged");
+});

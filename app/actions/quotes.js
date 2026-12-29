@@ -15,10 +15,11 @@ import { quoteReadiness } from "../../lib/business/settings.js";
 const discountSchema = z.object({ kind: z.enum(["percent", "fixed"]), value: z.string().max(20), reason: z.string().max(200).optional() }).nullish();
 const inputSchema = z.object({
   idempotencyKey: z.string().uuid(),
+  projectId: z.string().uuid().nullish(),
   quoteId: z.string().uuid().nullish(),
   customer: z.object({ name: z.string().trim().max(120), whatsapp: z.string().trim().max(30), consent: z.boolean() }).partial().optional(),
   projectName: z.string().trim().max(120).optional(),
-  rooms: z.array(z.object({ id: z.string().max(60).optional(), name: z.string().max(80), widthM: z.string().max(10), lengthM: z.string().max(10), productId: z.string().uuid() })).min(1).max(30),
+  rooms: z.array(z.object({ id: z.string().max(60).optional(), name: z.string().max(80), widthM: z.string().max(10).optional(), lengthM: z.string().max(10).optional(), productId: z.string().uuid(), geometry: z.record(z.string(), z.unknown()).nullish().refine((value) => !value || JSON.stringify(value).length <= 60000, "Room outline is too large.") })).min(1).max(30),
   assumptions: z.object({ pattern: z.string().max(40).optional(), groutMm: z.coerce.number().min(0).max(30).optional(), kerfMm: z.coerce.number().min(0).max(10).optional(), reservePercent: z.coerce.number().min(0).max(20).optional() }).optional(),
   adjustments: z.record(z.string().uuid(), z.object({
     priceOverride: z.object({ price: z.string().max(20), reason: z.string().max(200).optional() }).nullish(),
@@ -58,10 +59,10 @@ export async function sendQuoteAction(raw) {
   const { quote } = prepared;
   const { token, tokenHash } = createLinkToken();
   const pricing = { ...quote.customer, currency: active.currency, rooms: prepared.rooms.map(({ name, areaM2, productId }) => ({ name, areaM2, productId })) };
-  const { data, error } = await supabase.rpc("send_quote", {
-    p_organization_id: active.id, p_idempotency_key: input.idempotencyKey, p_customer: customer, p_project_name: input.projectName || null,
-    p_quote_id: input.quoteId || null, p_plan: quote.plan, p_plan_hash: hashPlan(quote.plan), p_pricing: pricing, p_internal: quote.internal, p_token_hash: tokenHash,
-  });
+  const common = { p_organization_id: active.id, p_idempotency_key: input.idempotencyKey, p_customer: customer, p_quote_id: input.quoteId || null, p_plan: quote.plan, p_plan_hash: hashPlan(quote.plan), p_pricing: pricing, p_internal: quote.internal, p_token_hash: tokenHash };
+  const { data, error } = input.projectId && !input.quoteId
+    ? await supabase.rpc("send_project_quote", { p_project_id: input.projectId, ...common })
+    : await supabase.rpc("send_quote", { ...common, p_project_name: input.projectName || null });
   if (error) return { ok: false, error: error.message.length < 200 ? error.message : "Could not send the quote. Please try again." };
   if (data.replayed) return { ok: false, error: "This quote was already sent. Open it from the quotes list to get a new link." };
 

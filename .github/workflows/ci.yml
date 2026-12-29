@@ -51,3 +51,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Cross-tenant security tests on plain PostgreSQL
         run: bash supabase/tests/business/run.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Showroom flow through PostgREST on a disposable database
+        run: |
+          curl -sL https://github.com/PostgREST/postgrest/releases/download/v12.2.3/postgrest-v12.2.3-linux-static-x64.tar.xz | tar xJ
+          POSTGREST="$PWD/postgrest" bash scripts/business-integration.sh

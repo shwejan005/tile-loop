@@ -33,6 +33,7 @@ export default async function BusinessLayout({ children }) {
         </div>
         <nav aria-label="Business navigation" className="business-nav">
           <NavLink href="/business" exact>Overview</NavLink>
+          {context.canSell && <NavLink href="/business/projects">Projects</NavLink>}
           {context.canSell && <NavLink href="/business/quotes" exact>Quotes</NavLink>}
           {context.canSell && <NavLink href="/business/quotes/new">New quote</NavLink>}
           {context.canSell && <NavLink href="/business/orders">Orders</NavLink>}

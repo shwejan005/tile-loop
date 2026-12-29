@@ -109,3 +109,4 @@
 @media (max-width: 640px) { .layout-compare { grid-template-columns: minmax(0, 1fr); } }
 .cq-layout { margin: 12px 0; }
 .cq-layout figcaption { font-size: 0.85rem; margin-top: 4px; }
+.quote-room-shape { grid-column: 1 / -1; }

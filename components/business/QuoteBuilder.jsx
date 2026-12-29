@@ -3,23 +3,30 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { prepareQuote } from "../../lib/business/quote-input.js";
 import LayoutPreview from "./LayoutPreview.jsx";
+import RoomGeometryEditor from "../RoomGeometryEditor.jsx";
+import { roomGeometryBounds } from "../../lib/geometry/room.js";
+import { saveBusinessProjectAction } from "../../app/actions/business-projects.js";
 import { compareTilesForRoom } from "../../lib/business/recommend.js";
 import { formatMoney } from "../../lib/business/money.js";
 import { sendQuoteAction } from "../../app/actions/quotes.js";
 
 const PATTERNS = [["straight", "Straight lay"], ["half-offset", "Half-offset"], ["third-offset", "One-third offset"], ["two-thirds-offset", "Two-thirds offset"], ["quarter-offset", "Quarter offset"], ["diagonal", "Diagonal"], ["diagonal-half-offset", "Diagonal half-offset"], ["herringbone", "Herringbone"]];
 const DRAFT_KEY = "tileloop-business-quote-draft";
-const newRoom = (productId = "") => ({ id: crypto.randomUUID(), name: "", widthM: "", lengthM: "", productId });
+const newRoom = (productId = "") => ({ id: crypto.randomUUID(), name: "", widthM: "", lengthM: "", productId, geometry: null });
+const isReady = (room) => room.productId && (room.geometry || (room.widthM && room.lengthM));
 const PRICE_UNIT = { tile: "per tile", carton: "per carton", m2: "per m²" };
 
-export default function QuoteBuilder({ products, settings, currency, orgId, revise = null, initial = null }) {
+export default function QuoteBuilder({ products, settings, currency, orgId, revise = null, initial = null, project = null }) {
   const list = useMemo(() => Object.values(products), [products]);
-  const [rooms, setRooms] = useState(() => initial ? initial.rooms.map((room) => ({ ...newRoom(), ...room, productId: products[room.productId] ? room.productId : "" })) : [newRoom(list[0]?.id || "")]);
+  const [rooms, setRooms] = useState(() => initial?.rooms ? initial.rooms.map((room) => ({ ...newRoom(), ...room, productId: products[room.productId] ? room.productId : "" })) : [newRoom(list[0]?.id || "")]);
   const [search, setSearch] = useState("");
   const [assumptions, setAssumptions] = useState(initial?.assumptions || { pattern: "straight", groutMm: "3", kerfMm: "3", reservePercent: String(settings.reserve_percent ?? 10) });
   const [adjustments, setAdjustments] = useState(() => Object.fromEntries(Object.entries(initial?.spares || {}).map(([id, n]) => [id, { spareTiles: String(n) }])));
   const [strategy, setStrategy] = useState(initial?.strategy || "balanced");
   const [previewRoomId, setPreviewRoomId] = useState(null);
+  const [projectMeta, setProjectMeta] = useState({ id: project?.id || null, name: project?.name || "", location: project?.location || "", reference: project?.reference || "" });
+  const [saveState, setSaveState] = useState({ status: project ? "saved" : "unsaved", message: "" });
+  const savingRef = useRef(false);
   const [quoteDiscount, setQuoteDiscount] = useState({ kind: "percent", value: "", reason: "" });
   const [deliveryAmount, setDeliveryAmount] = useState("");
   const [customer, setCustomer] = useState({ name: "", whatsapp: "", consent: false });
@@ -32,7 +39,7 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
 
   // Recover an unsent draft after a dropped connection or an accidental refresh. Prices are never stored: only what was typed.
   useEffect(() => {
-    if (revise) { setRestored(true); return; }
+    if (revise || project) { setRestored(true); return; }
     try {
       const saved = JSON.parse(localStorage.getItem(`${DRAFT_KEY}:${orgId}`) || "null");
       if (saved?.rooms?.length) {
@@ -57,7 +64,7 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
   // The whole-job layout search runs in a worker. A change to the inputs terminates the running calculation (real
   // cancellation) and starts the next one after a short pause; progress is rooms actually planned, never an estimate.
   useEffect(() => {
-    const ready = rooms.filter((room) => room.productId && room.widthM && room.lengthM);
+    const ready = rooms.filter(isReady);
     workerRef.current?.terminate();
     workerRef.current = null;
     if (!ready.length) { setCalc({ status: "idle", progress: null, result: { ok: false, errors: [] } }); return undefined; }
@@ -98,6 +105,42 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
   }, [list, search]);
 
   const quote = prepared.ok ? prepared.quote : null;
+
+  // Project saving: rooms and settings are written in one database transaction. Rooms still missing a size are kept
+  // out of the save until they have one (the database requires a size), so they are not lost from the screen.
+  const projectPayload = () => ({
+    projectId: projectMeta.id, name: projectMeta.name.trim() || "Untitled project", location: projectMeta.location, reference: projectMeta.reference,
+    settings: { assumptions, strategy, deliveryAmount, spares: Object.fromEntries(Object.entries(adjustments).filter(([, a]) => a.spareTiles !== undefined && a.spareTiles !== "").map(([id, a]) => [id, a.spareTiles])) },
+    rooms: rooms.filter((room) => room.geometry || (Number(room.widthM) >= 0.3 && Number(room.lengthM) >= 0.3)).map((room, index) => {
+      const bounds = room.geometry ? roomGeometryBounds(room.geometry) : null;
+      return { name: room.name.trim() || `Room ${index + 1}`, widthMm: Math.round(bounds ? bounds.widthMm : Number(room.widthM) * 1000), lengthMm: Math.round(bounds ? bounds.lengthMm : Number(room.lengthM) * 1000), productId: room.productId || null, geometry: room.geometry || null };
+    }),
+  });
+  async function saveProject() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaveState({ status: "saving", message: "" });
+    try {
+      const result = await saveBusinessProjectAction(projectPayload());
+      if (!result.ok) { setSaveState({ status: "error", message: result.error }); return; }
+      if (!projectMeta.id) {
+        setProjectMeta((current) => ({ ...current, id: result.projectId }));
+        window.history.replaceState(null, "", `/business/projects/${result.projectId}`);
+      }
+      setSaveState({ status: "saved", message: new Date(result.savedAt).toLocaleTimeString() });
+    } catch {
+      setSaveState({ status: "error", message: "Could not reach the server. Your changes are still on this screen." });
+    } finally { savingRef.current = false; }
+  }
+  const saveRef = useRef(saveProject);
+  saveRef.current = saveProject;
+  useEffect(() => {
+    if (!restored || !projectMeta.id || sent) return undefined;
+    setSaveState((current) => (current.status === "saving" ? current : { status: "unsaved", message: "" }));
+    const timer = setTimeout(() => saveRef.current(), 2000);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rooms, assumptions, strategy, deliveryAmount, adjustments, projectMeta.name, projectMeta.location, projectMeta.reference]);
   const money = (minor) => formatMoney(minor, currency);
   const updateRoom = (id, patch) => setRooms((current) => current.map((room) => (room.id === id ? { ...room, ...patch } : room)));
   const setAdjustment = (productId, patch) => setAdjustments((current) => ({ ...current, [productId]: { ...current[productId], ...patch } }));
@@ -107,7 +150,7 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
     startTransition(async () => {
       const result = await sendQuoteAction({
         idempotencyKey, quoteId: revise?.quoteId || null, customer, projectName: "",
-        rooms: rooms.filter((room) => room.productId && room.widthM && room.lengthM),
+        projectId: projectMeta.id, rooms: rooms.filter(isReady),
         assumptions, strategy, adjustments, quoteDiscount: quoteDiscount.value ? quoteDiscount : null, deliveryAmount,
       });
       if (!result.ok) { setError(result.error); return; }
@@ -134,26 +177,48 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
 
   return (
     <div className="quote-builder">
+      {!revise && (
+        <section className="business-panel">
+          <div className="business-panel-head"><h2>Project</h2>
+            <span className="business-note" role="status">{saveState.status === "saved" ? `Saved ${saveState.message}` : saveState.status === "saving" ? "Saving…" : saveState.status === "error" ? "" : projectMeta.id ? "Unsaved changes" : "Not saved yet"}</span></div>
+          <div className="business-form business-form-grid">
+            <label className="business-field">Project name<input className="text-control" value={projectMeta.name} onChange={(event) => setProjectMeta({ ...projectMeta, name: event.target.value })} placeholder="For example Villa 12" /></label>
+            <label className="business-field">Location<input className="text-control" value={projectMeta.location} onChange={(event) => setProjectMeta({ ...projectMeta, location: event.target.value })} /></label>
+            <label className="business-field">Reference (optional)<input className="text-control" value={projectMeta.reference} onChange={(event) => setProjectMeta({ ...projectMeta, reference: event.target.value })} /></label>
+          </div>
+          {saveState.status === "error" && <p className="business-error" role="alert">{saveState.message}</p>}
+          <button type="button" className="header-button" disabled={saveState.status === "saving" || !projectMeta.name.trim()} onClick={saveProject}>{projectMeta.id ? "Save now" : "Save project"}</button>
+          <p className="business-note">{projectMeta.id ? "Changes save automatically. Sent quotes are never changed by editing the project." : "Save the project to keep it, reopen it later, and send quotes from it."}</p>
+        </section>
+      )}
       <section className="business-panel">
         <div className="business-panel-head"><h2>Rooms</h2><input className="text-control quote-search" type="search" placeholder="Search tiles by name or code" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search tiles" /></div>
-        <p className="business-note">Rectangular rooms, in metres. For L-shaped rooms, columns and openings, use the installer planner.</p>
+        <p className="business-note">Enter width and length in metres for a rectangular room. For an L-shape, columns, openings or other cut-outs, open the room outline under the room and describe it there.</p>
         <div className="quote-rooms">
           {rooms.map((room, index) => (
             <div className="quote-room" key={room.id}>
               <input className="text-control" placeholder={`Room ${index + 1}`} aria-label={`Room ${index + 1} name`} value={room.name} onChange={(event) => updateRoom(room.id, { name: event.target.value })} />
-              <input className="text-control" inputMode="decimal" placeholder="Width m" aria-label={`Room ${index + 1} width in metres`} value={room.widthM} onChange={(event) => updateRoom(room.id, { widthM: event.target.value })} />
-              <input className="text-control" inputMode="decimal" placeholder="Length m" aria-label={`Room ${index + 1} length in metres`} value={room.lengthM} onChange={(event) => updateRoom(room.id, { lengthM: event.target.value })} />
+              <input className="text-control" inputMode="decimal" placeholder="Width m" aria-label={`Room ${index + 1} width in metres`} readOnly={Boolean(room.geometry)} value={room.widthM} onChange={(event) => updateRoom(room.id, { widthM: event.target.value })} />
+              <input className="text-control" inputMode="decimal" placeholder="Length m" aria-label={`Room ${index + 1} length in metres`} readOnly={Boolean(room.geometry)} value={room.lengthM} onChange={(event) => updateRoom(room.id, { lengthM: event.target.value })} />
               <select className="text-control" aria-label={`Room ${index + 1} tile`} value={room.productId} onChange={(event) => updateRoom(room.id, { productId: event.target.value })}>
                 <option value="">Choose a tile</option>
                 {(room.productId && !visible.some((p) => p.id === room.productId) && products[room.productId] ? [products[room.productId], ...visible] : visible).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}
               </select>
               <button type="button" className="text-button" disabled={rooms.length === 1} onClick={() => setRooms((current) => current.filter((r) => r.id !== room.id))}>Remove</button>
+              <details className="quote-room-shape">
+                <summary>{room.geometry ? "Room outline, openings and obstacles (set)" : "Room outline, openings and obstacles"}</summary>
+                <RoomGeometryEditor geometry={room.geometry} widthMm={Math.round(Number(room.widthM || 3) * 1000)} lengthMm={Math.round(Number(room.lengthM || 3) * 1000)}
+                  onChange={(geometry) => {
+                    if (!geometry) { updateRoom(room.id, { geometry: null }); return; }
+                    try { const b = roomGeometryBounds(geometry); updateRoom(room.id, { geometry, widthM: String(Math.round(b.widthMm) / 1000), lengthM: String(Math.round(b.lengthMm) / 1000) }); } catch { updateRoom(room.id, { geometry }); }
+                  }} />
+              </details>
             </div>
           ))}
         </div>
         <button type="button" className="text-button" onClick={() => setRooms((current) => [...current, newRoom(current.at(-1)?.productId || "")])}>Add room</button>
         <div className="quote-compare">
-          {rooms.filter((room) => room.widthM && room.lengthM).map((room, index) => (
+          {rooms.filter((room) => room.widthM && room.lengthM && !room.geometry).map((room, index) => (
             <button type="button" key={room.id} className="text-button" onClick={() => setCompare({ roomId: room.id, label: room.name || `Room ${index + 1}`, ...compareTilesForRoom({ room, products, settings, assumptions: { ...assumptions, reservePercent: Number(assumptions.reservePercent) } }) })}>Compare tiles for {room.name || `room ${index + 1}`}</button>
           ))}
           {compare && (
@@ -183,7 +248,7 @@ export default function QuoteBuilder({ products, settings, currency, orgId, revi
         <h2>Layout options</h2>
         <p className="business-note">Both options are planned for the whole job, cut by cut, from the room sizes above. The counts come from the drawn layouts. They are planning estimates, not measured results from a site.</p>
         {calc.status === "running" && <p className="business-note" role="status">Calculating layouts{calc.progress ? `: ${calc.progress.strategy === "balanced" ? "balanced" : "minimum-tile"}, room ${calc.progress.done} of ${calc.progress.total}` : "…"}</p>}
-        {calc.status === "error" && <p className="business-error" role="alert">{prepared.errors.join(" ")}</p>}
+        {!prepared.ok && prepared.errors?.length > 0 && calc.status !== "running" && <p className="business-error" role="alert">{prepared.errors.join(" ")}</p>}
         {prepared.ok && prepared.comparison?.balanced && prepared.comparison?.minimum && (() => {
           const previewRooms = prepared.previews[strategy];
           const shown = previewRooms.find((room) => room.id === previewRoomId) || previewRooms[0];
