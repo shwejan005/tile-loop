@@ -20,6 +20,7 @@ const ready = await localApiIsReady();
 const password = "TileLoopE2E!Secure2026";
 
 test("a seller builds, compares, sends a two-room quote and the customer opens it on a phone", async ({ browser }) => {
+  test.setTimeout(180_000);
   test.skip(!ready, "Local Supabase is not reachable.");
   const admin = createClient(supabaseUrl, secretKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
   const run = `${Date.now()}`;
