@@ -34,7 +34,7 @@ export default async function QuotePage({ params }) {
       </section>
 
       <section className="business-panel">
-        <div className="business-panel-head"><h2>Latest version</h2>{revisable && <Link className="primary-action inline-action" href={`/business/quotes/${quote.id}/revise`}>Revise quote</Link>}</div>
+        <div className="business-panel-head"><h2>Latest version</h2>{latest.plan?.job && <a className="header-button" href={`/business/quotes/${quote.id}/installation-report`} target="_blank" rel="noopener noreferrer">Installation report (PDF)</a>}{revisable && <Link className="primary-action inline-action" href={`/business/quotes/${quote.id}/revise`}>Revise quote</Link>}</div>
         <p className="business-note">Valid until {when(latest.valid_until)}. Sent {when(latest.sent_at)}.</p>
         <div className="takeoff-table-wrap"><table className="takeoff-table">
           <thead><tr><th>Tile</th><th>Rooms</th><th>Quantity</th><th>Total</th></tr></thead>

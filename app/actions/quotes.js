@@ -18,12 +18,14 @@ const inputSchema = z.object({
   quoteId: z.string().uuid().nullish(),
   customer: z.object({ name: z.string().trim().max(120), whatsapp: z.string().trim().max(30), consent: z.boolean() }).partial().optional(),
   projectName: z.string().trim().max(120).optional(),
-  rooms: z.array(z.object({ name: z.string().max(80), widthM: z.string().max(10), lengthM: z.string().max(10), productId: z.string().uuid() })).min(1).max(30),
+  rooms: z.array(z.object({ id: z.string().max(60).optional(), name: z.string().max(80), widthM: z.string().max(10), lengthM: z.string().max(10), productId: z.string().uuid() })).min(1).max(30),
   assumptions: z.object({ pattern: z.string().max(40).optional(), groutMm: z.coerce.number().min(0).max(30).optional(), kerfMm: z.coerce.number().min(0).max(10).optional(), reservePercent: z.coerce.number().min(0).max(20).optional() }).optional(),
   adjustments: z.record(z.string().uuid(), z.object({
     priceOverride: z.object({ price: z.string().max(20), reason: z.string().max(200).optional() }).nullish(),
     discount: discountSchema,
+    spareTiles: z.string().max(6).optional(),
   })).optional(),
+  strategy: z.enum(["balanced", "minimum"]).optional(),
   quoteDiscount: discountSchema,
   deliveryAmount: z.string().max(20).optional(),
 });
