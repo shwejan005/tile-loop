@@ -36,7 +36,7 @@
 
 **Say:**
 
-> “TileLoop separates the area-only minimum from the practical stock estimate. In this sample, the lower bound is 92 tiles; the cut-plan estimate is 95. Fifty pieces need cuts, grouped into 13 cut types. An 8 percent buffer gives 103 tiles. The illustrative pack size is eight, so carton rounding gives 13 cartons, or 104 tiles.”
+> “TileLoop separates the area-only minimum from the practical stock estimate. In this sample, the area-only minimum is 90 tiles and a quick area-plus-buffer estimate is 98; the cut-plan estimate is 95 before the buffer. Fifty pieces need cuts, grouped into 13 cut types. An 8 percent buffer gives 103 tiles. The illustrative pack size is eight, so carton rounding gives 13 cartons, or 104 tiles.”
 
 > “The offcut panel shows candidate pieces and possible bounding-box fits. That is a suggestion, not proof an installer can reuse them. Nesting is heuristic, so the cut plan still needs a site review.”
 
