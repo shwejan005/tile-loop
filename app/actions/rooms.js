@@ -18,7 +18,7 @@ const inputSchema = z.object({
   grout: z.coerce.number().finite(),
   kerf: z.coerce.number().finite(),
   orientation: z.enum(["standard", "rotated"]),
-  pattern: z.enum(["straight", "half-offset", "third-offset", "two-thirds-offset", "diagonal", "herringbone"]).default("straight"),
+  pattern: z.enum(["straight", "half-offset", "third-offset", "two-thirds-offset", "quarter-offset", "diagonal", "diagonal-half-offset", "herringbone"]).default("straight"),
   layoutStart: z.enum(["centered", "top-left", "optimized"]).default("centered"),
   allowCutRotation: z.boolean().default(false),
   tilesPerCarton: z.union([z.literal(""), z.coerce.number().int().min(1).max(1000)]).default(""),

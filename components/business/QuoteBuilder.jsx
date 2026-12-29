@@ -6,7 +6,7 @@ import { compareTilesForRoom } from "../../lib/business/recommend.js";
 import { formatMoney } from "../../lib/business/money.js";
 import { sendQuoteAction } from "../../app/actions/quotes.js";
 
-const PATTERNS = [["straight", "Straight lay"], ["half-offset", "Half-offset"], ["third-offset", "One-third offset"], ["two-thirds-offset", "Two-thirds offset"], ["diagonal", "Diagonal"], ["herringbone", "Herringbone"]];
+const PATTERNS = [["straight", "Straight lay"], ["half-offset", "Half-offset"], ["third-offset", "One-third offset"], ["two-thirds-offset", "Two-thirds offset"], ["quarter-offset", "Quarter offset"], ["diagonal", "Diagonal"], ["diagonal-half-offset", "Diagonal half-offset"], ["herringbone", "Herringbone"]];
 const DRAFT_KEY = "tileloop-business-quote-draft";
 const newRoom = (productId = "") => ({ id: crypto.randomUUID(), name: "", widthM: "", lengthM: "", productId });
 const PRICE_UNIT = { tile: "per tile", carton: "per carton", m2: "per m²" };

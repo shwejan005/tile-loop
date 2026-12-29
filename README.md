@@ -9,7 +9,7 @@ For independent ground-truth, installer outcome, and usability data collection, 
 ## Features
 
 - Polygon room outlines, multiple areas, floor openings, obstacles/columns, and doorway markers.
-- Straight, half-offset, one-third offset, two-thirds offset, diagonal, and 90° herringbone layouts with grout, orientation, kerf, and reserve settings. Herringbone requires 2:1 tile stock.
+- Straight, half-offset, one-third offset, two-thirds offset, quarter offset, diagonal, diagonal half-offset, and 90° herringbone layouts with grout, orientation, kerf, and reserve settings. Herringbone requires 2:1 tile stock.
 - Numbered cut pieces, interactive 2D/3D views, SVG export, and conservative shape-aware offcut candidates.
 - Private projects and calculation history, multi-surface material takeoff, read-only share links, account backup/restore, installer comparisons, and carton rounding from a user-verified pack size.
 - Version-linked field outcomes for stock consumed, optional installed quantity, breakage, reusable/discarded offcuts, installer/crew label, labor, and practicality; private cohort summaries by pattern, room geometry/size, tile format, material, and installer.

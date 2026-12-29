@@ -186,7 +186,7 @@ function piecePolygons(piece, project) {
  */
 export function buildTiles(plan, project) {
   const writer = new MeshWriter();
-  const textureAngle = plan.pattern === "diagonal" ? Math.PI / 4 : 0;
+  const textureAngle = plan.pattern === "diagonal" || plan.pattern === "diagonal-half-offset" ? Math.PI / 4 : 0;
   const records = [];
   for (const piece of plan.pieces) {
     const start = writer.vertexCount;
