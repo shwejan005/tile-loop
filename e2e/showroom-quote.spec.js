@@ -1,5 +1,6 @@
 import nextEnv from "@next/env";
 import { createClient } from "@supabase/supabase-js";
+import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 
 nextEnv.loadEnvConfig(process.cwd());
@@ -31,10 +32,10 @@ test("a seller builds, compares, sends a two-room quote and the customer opens i
     const org = await admin.rpc("create_organization", { p_name: `E2E Showroom ${run}`, p_slug: `e2e-${run}`, p_org_type: "dealer", p_owner_user_id: userId, p_business_enabled: true, p_settings: { quoteValidityDays: 14, taxRatePercent: 5, reservePercent: 3 } });
     expect(org.error, "organization setup").toBeNull();
     orgId = org.data;
-    const spec = await admin.from("product_specifications").insert({ organization_id: orgId, product_code: "E2E-60120", brand: "Demo", name: "E2E Porcelain 60x120", nominal_width_mm: 600, nominal_height_mm: 1200, pieces_per_carton: 2, coverage_per_carton_m2: 1.44, carton_output_enabled: true, supplied_by: "seller" }).select("id").single();
-    expect(spec.error, "product setup").toBeNull();
-    const listing = await admin.from("seller_listings").insert({ organization_id: orgId, specification_id: spec.data.id, price: 120, price_unit: "carton", currency: "AED" });
-    expect(listing.error, "price setup").toBeNull();
+    // The service role has no table grants on the business tables (by design), so the catalog is seeded the way an operator would: SQL on the local database.
+    const dbUrl = process.env.LOCAL_DB_URL || "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+    const specId = execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-q", "-v", "ON_ERROR_STOP=1", "-c", `with s as (insert into public.product_specifications (organization_id, product_code, brand, name, nominal_width_mm, nominal_height_mm, pieces_per_carton, coverage_per_carton_m2, carton_output_enabled, supplied_by) values ('${orgId}', 'E2E-60120', 'Demo', 'E2E Porcelain 60x120', 600, 1200, 2, 1.44, true, 'seller') returning id), l as (insert into public.seller_listings (organization_id, specification_id, price, price_unit, currency) select '${orgId}', id, 120, 'carton', 'AED' from s) select id from s`], { encoding: "utf8" }).trim().split("\n")[0];
+    expect(specId).toMatch(/^[0-9a-f-]{36}$/);
 
     const seller = await browser.newPage();
     await seller.goto("/login");
@@ -47,12 +48,12 @@ test("a seller builds, compares, sends a two-room quote and the customer opens i
     await seller.getByLabel("Room 1 name").fill("Living");
     await seller.getByLabel("Room 1 width in metres").fill("3.2");
     await seller.getByLabel("Room 1 length in metres").fill("4.1");
-    await seller.getByLabel("Room 1 tile").selectOption(spec.data.id);
+    await seller.getByLabel("Room 1 tile").selectOption(specId);
     await seller.getByRole("button", { name: "Add room" }).click();
     await seller.getByLabel("Room 2 name").fill("Bedroom");
     await seller.getByLabel("Room 2 width in metres").fill("3.5");
     await seller.getByLabel("Room 2 length in metres").fill("3.8");
-    await seller.getByLabel("Room 2 tile").selectOption(spec.data.id);
+    await seller.getByLabel("Room 2 tile").selectOption(specId);
 
     // Both layouts are calculated and shown side by side; the seller picks the minimum-tile one.
     await expect(seller.getByRole("heading", { name: "Layout options" })).toBeVisible();
