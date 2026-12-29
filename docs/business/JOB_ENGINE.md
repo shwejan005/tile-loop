@@ -39,7 +39,7 @@ Balanced skips the search and is the centred layout. Minimum is never worse than
 
 ## Performance (measured 2026-12-29, one cloud container core, Node, both strategies planned)
 Synthetic jobs of mixed room sizes, 60x120 tile, ~20% of rooms on a second product:
-4 rooms 0.9 s, 10 rooms 1.6 s, 20 rooms 2.8 s, 40 rooms 5.3 s. Roughly linear. The builder runs this in a Web Worker with progress and cancels it when inputs change, so the page stays responsive; the project limit is 100 rooms, which would be on the order of 13 s by extrapolation (not measured). Results are cached per room input, so editing one room re-plans only that room. Phone-class devices are slower; not measured.
+4 rooms 0.9 s, 10 rooms 1.6 s, 20 rooms 2.8 s, 40 rooms 5.3 s. Roughly linear. The builder runs this in a Web Worker with progress and cancels it when inputs change, so the page stays responsive; the app accepts at most 30 rooms per quote or project, which is inside the measured range (about 4 s for both options at 30 rooms by interpolation between the 20 and 40 room runs). Results are cached per room input, so editing one room re-plans only that room. Phone-class devices are slower; not measured.
 
 ## Not built, with reasons
 - **Tile batch / shade fields on the catalogue**: needs a catalogue migration and UI on the live database. Not done in this PR so the release stays at two migrations. Until then, quote text must not claim batch matching.
