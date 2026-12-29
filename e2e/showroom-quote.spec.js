@@ -32,7 +32,7 @@ test("a seller builds, compares, sends a two-room quote and the customer opens i
     const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     expect(created.error, "seller setup").toBeNull();
     userId = created.data.user.id;
-    const org = await admin.rpc("create_organization", { p_name: `E2E Showroom ${run}`, p_slug: `e2e-${run}`, p_org_type: "dealer", p_owner_user_id: userId, p_business_enabled: true, p_settings: { quoteValidityDays: 14, taxRatePercent: 5, reservePercent: 3 } });
+    const org = await admin.rpc("create_organization", { p_name: `E2E Showroom ${run}`, p_slug: `e2e-${run}`, p_org_type: "dealer", p_owner_user_id: userId, p_business_enabled: true, p_settings: { quoteValidityDays: 14, whatsappNumber: "+971500000077", taxRatePercent: 5, reservePercent: 3 } });
     expect(org.error, "organization setup").toBeNull();
     orgId = org.data;
     // The service role has no table grants on the business tables (by design), so the catalog is seeded the way an operator would: SQL on the local database.
