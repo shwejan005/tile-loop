@@ -36,3 +36,12 @@ Balanced skips the search and is the centred layout. Minimum is never worse than
 
 ## How this is tested
 `node --test` (engine, quotes), `supabase/tests/business/run.sh` (SQL, plain PostgreSQL), `scripts/business-integration.sh` (whole flow through PostgREST on a disposable database; also run in CI). Not covered: the Next.js server actions and sign-in with a real Supabase stack, and the four Playwright tests that need one.
+
+## Performance (measured 2026-12-29, one cloud container core, Node, both strategies planned)
+Synthetic jobs of mixed room sizes, 60x120 tile, ~20% of rooms on a second product:
+4 rooms 0.9 s, 10 rooms 1.6 s, 20 rooms 2.8 s, 40 rooms 5.3 s. Roughly linear. The builder runs this in a Web Worker with progress and cancels it when inputs change, so the page stays responsive; the project limit is 100 rooms, which would be on the order of 13 s by extrapolation (not measured). Results are cached per room input, so editing one room re-plans only that room. Phone-class devices are slower; not measured.
+
+## Not built, with reasons
+- **Tile batch / shade fields on the catalogue**: needs a catalogue migration and UI on the live database. Not done in this PR so the release stays at two migrations. Until then, quote text must not claim batch matching.
+- **Rate limiting**: the customer link RPC (`get_customer_quote`) and the accept/decline calls are public. Link tokens are long random values stored hashed, so guessing is impractical, but there is no request throttling in the app. Put Vercel Firewall rate limiting (or Supabase API limits) on `/q/*` and the quote action routes before wide use. Configuration of the live project was not changed.
+- **Joint start positions across rooms**: each room picks its own start; pooling happens after.
