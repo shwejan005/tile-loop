@@ -20,7 +20,8 @@ const ready = await localApiIsReady();
 const password = "TileLoopE2E!Secure2026";
 
 test("a seller builds, compares, sends a two-room quote and the customer opens it on a phone", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(90_000);
+  test.info().annotations.push({ type: "note", description: "diagnostics are printed on failure" });
   test.skip(!ready, "Local Supabase is not reachable.");
   const admin = createClient(supabaseUrl, secretKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
   const run = `${Date.now()}`;
@@ -39,6 +40,9 @@ test("a seller builds, compares, sends a two-room quote and the customer opens i
     expect(specId).toMatch(/^[0-9a-f-]{36}$/);
 
     const seller = await browser.newPage();
+    seller.on("console", (m) => { if (m.type() === "error") console.log("[seller console]", m.text().slice(0, 300)); });
+    seller.on("pageerror", (e) => console.log("[seller pageerror]", String(e).slice(0, 300)));
+    try {
     await seller.goto("/login");
     await seller.getByLabel("Email address").fill(email);
     await seller.getByLabel("Password", { exact: true }).fill(password);
@@ -87,6 +91,10 @@ test("a seller builds, compares, sends a two-room quote and the customer opens i
     const body = (await page.locator("body").innerText()).toLowerCase();
     for (const secret of ["floor price", "internal note", "below floor"]) expect(body).not.toContain(secret);
     await phone.close();
+    } catch (error) {
+      console.log("[failure at]", seller.url(), "\n", (await seller.locator("body").innerText().catch(() => "")).slice(0, 2500));
+      throw error;
+    }
     await seller.close();
   } finally {
     if (orgId) await admin.from("organizations").delete().eq("id", orgId);
