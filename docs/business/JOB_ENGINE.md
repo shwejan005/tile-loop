@@ -1,0 +1,32 @@
+# Whole-job engine (algorithm `tileloop-job-1`)
+
+Code: `lib/job/` (room layouts, cross-room pool, job plan, snapshot, installation report). Quotes call it through `prepareQuote` in `lib/business/quote-input.js`, in the browser (a worker) for the preview and again on the server before anything is saved.
+
+## What one quote calculates
+1. Each rectangular room is laid out twice with the existing planner (`lib/planner.js`): **balanced** (centred) and **minimum tiles** (the installer planner's origin search, `lib/optimizer/layout-search.js`). The search was reused unchanged.
+2. Rooms are grouped by tile product and stock-tile frame. Only rooms in a group share offcuts. A different SKU is a different group.
+3. Within a group every cut piece from every room goes into one pool and is packed onto stock tiles (`lib/job/pool.js`, built on `lib/cutting/nesting.js`). A tile opened for one room can supply a cut in another. If pooling would not use fewer tiles than planning rooms alone, each room keeps its own result.
+4. The whole job is priced for each strategy, so the two options compare like with like. The chosen option becomes the quote; both options' headline numbers are saved with it.
+
+## Objective hierarchy (lexicographic, never one blended score)
+1. A cut narrower than 100 mm is a hard-rule violation: fewer violations always wins.
+2. Fewest stock tiles. 3. Fewer cuts. 4. Larger smallest cut.
+Balanced skips the search and is the centred layout. Minimum is never worse than balanced on this ordering, but its border pieces need not match on opposite walls.
+
+## Four different numbers
+- Area-only lower bound: a floor from room area, not installable.
+- Layout requirement (`requiredTiles`): full tiles plus tiles opened for cuts, after offcut reuse.
+- Breakage allowance: a percentage of the layout requirement, added afterwards, never inside the optimisation.
+- Repair spares: a separate number the seller sets (placeholder suggestion). Then whole cartons; the extra tiles from rounding are shown.
+
+## Checks built in
+- `validateLayout`: overlap, area outside the room, uncovered area (not measured for diagonal patterns). A layout that fails is rejected.
+- `auditPool`: every cut placed once, inside its tile, no overlapping placements, saw allowance present, room totals add up to the group total. A failing audit aborts the calculation.
+
+## Known limits
+- Rectangular rooms only in the showroom quote. L-shapes, columns and openings are in the installer planner, not yet in quotes.
+- Cuts are packed as bounding boxes in the tile frame, without rotation. Factory-edge or rectified-edge needs and directional glaze are not modelled.
+- Herringbone is planned room by room (no pooling, no minimum-tile search).
+- Each room's start position is chosen for that room, then rooms are pooled. Choosing starts jointly across rooms could save more and is not done.
+- Layout search takes roughly 0.2 to 0.4 s per room on a development machine; the preview runs in a worker and is cancelled when inputs change.
+- No pilot or installer comparison has been run. Savings figures here are calculated from the planner, not measured on a site.
